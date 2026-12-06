@@ -1,8 +1,11 @@
+import groovy.json.JsonSlurper
+
 plugins {
     id "java"
-    id "org.wpilib.GradleRIO" version "2027.0.0-alpha-6"
-    id "com.gradleup.shadow" version "9.3.0"
+    id "application"
+    id "org.wpilib.GradleRIO" version "2027.0.0-alpha-8"
     id "com.peterabeles.gversion" version "1.10.3"
+    id "com.diffplug.spotless" version "8.12.0"
 }
 
 java {
@@ -39,7 +42,7 @@ deploy {
                     files = project.fileTree('src/main/deploy')
                     directory = '/home/systemcore/deploy'
                     deleteOldFiles = false // Change to true to delete files on systemcore that no
-                                           // longer exist in deploy directory of this project
+                    // longer exist in deploy directory of this project
                 }
             }
         }
@@ -47,10 +50,6 @@ deploy {
 }
 
 def deployArtifact = deploy.targets.systemcore.artifacts.wpilibJava
-
-// Set to true to use debug for all targets including JNI, which will drastically impact
-// performance.
-wpi.java.debugJni = false
 
 // Set this to true to enable desktop support.
 def includeDesktopSupport = true
@@ -82,12 +81,12 @@ dependencies {
     simulationRelease wpi.sim.enableRelease()
 
     implementation 'gov.nist.math:jama:1.0.3'
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.15.2'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.12'
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.1'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
-    def akitJson = new groovy.json.JsonSlurper().parseText(new File(projectDir.getAbsolutePath() + "/vendordeps/AdvantageKit.json").text)
+    def akitJson = new JsonSlurper().parseText(new File(projectDir.getAbsolutePath() + "/vendordeps/AdvantageKit.json").text)
     annotationProcessor "org.littletonrobotics.akit:akit-autolog:$akitJson.version"
 }
 
@@ -96,26 +95,58 @@ test {
     systemProperty 'junit.jupiter.extensions.autodetection.enabled', 'true'
 }
 
-// Simulation configuration (e.g. environment variables).
-wpi.sim.addGui().defaultEnabled = true
-wpi.sim.addDriverstation()
+// Modes: gui, ds, both, headless
+if (project.hasProperty('simMode')) {
+    def simMode = project.property('simMode')
 
-// Setting up my Jar File. In this case, adding all libraries into the main jar ('fat/shaded jar')
-// in order to make them all available at runtime and merging service files to make JSON work.
-// Also adding the manifest so WPILib knows where to look for our Robot Class.
-shadowJar {
-    mergeServiceFiles()
+    switch (simMode) {
+        case 'gui':
+            // SimGUI only
+            wpi.sim.addGui().defaultEnabled = true
+            wpi.sim.addDriverstation().defaultEnabled = false
+            println "Using SimGUI"
+            break
+        case 'ds':
+            // Driver Station only
+            wpi.sim.addGui().defaultEnabled = false
+            wpi.sim.addDriverstation().defaultEnabled = true
+            println "Utilizing Driver Station"
+            break
+        case 'both':
+            // Both GUI and Driver Station
+            wpi.sim.addGui().defaultEnabled = true
+            wpi.sim.addDriverstation().defaultEnabled = true
+            println "Running with SimGUI and Driver Station"
+            break
+        case 'headless':
+            // No GUI or Driver Station (headless simulation)
+            wpi.sim.addGui().defaultEnabled = false
+            wpi.sim.addDriverstation().defaultEnabled = false
+            println "Running Headlessly"
+            break
+        default:
+            println "Unknown simulation mode ${simMode}. Running SimGUI."
+            wpi.sim.addGui().defaultEnabled = true
+            wpi.sim.addDriverstation()
+            break
+    }
+} else {
+    // Runs SimGUI if no simMode is specified (e.g. when running from VS Code)
+    wpi.sim.addGui().defaultEnabled = true
+    wpi.sim.addDriverstation()
+}
+
+application.mainClass = ROBOT_MAIN_CLASS
+
+deployArtifact.configureApplication(application)
+wpi.java.configureApplication(application)
+wpi.java.configureTestTasks(test)
+
+jar {
     from('src') { into 'backup/src' }
     from('vendordeps') { into 'backup/vendordeps' }
     from('build.gradle') { into 'backup' }
-    manifest org.wpilib.gradlerio.GradleRIOPlugin.javaManifest(ROBOT_MAIN_CLASS)
-    duplicatesStrategy = DuplicatesStrategy.INCLUDE
 }
-
-// Configure jar and deploy tasks
-deployArtifact.jarTask = shadowJar
-wpi.java.configureExecutableTasks(shadowJar)
-wpi.java.configureTestTasks(test)
 
 // Configure string concat to always inline compile
 tasks.withType(JavaCompile) {
@@ -124,11 +155,21 @@ tasks.withType(JavaCompile) {
 
 project.compileJava.dependsOn(createVersionFile)
 gversion {
-    srcDir       = "src/main/java/"
+    srcDir = "src/main/java/"
     classPackage = "frc.robot"
-    className    = "BuildConstants"
-    dateFormat   = "yyyy-MM-dd HH:mm:ss'Z'"
-    timeZone     = "America/Los_Angeles"
-    language     = "java"
-    indent       = "    "
+    className = "BuildConstants"
+    dateFormat = "yyyy-MM-dd HH:mm:ss'Z'"
+    timeZone = "America/Los_Angeles"
+    language = "java"
+    indent = "    "
+}
+
+spotless {
+    java {
+        googleJavaFormat().aosp()
+        leadingSpacesToTabs(4)
+        removeUnusedImports()
+        formatAnnotations()
+        targetExclude('**/BuildConstants.java')
+    }
 }

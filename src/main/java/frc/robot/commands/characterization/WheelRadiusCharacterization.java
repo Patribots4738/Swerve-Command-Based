@@ -15,76 +15,79 @@ import java.util.function.DoubleSupplier;
 
 // thanks 6328 :D <3
 public class WheelRadiusCharacterization extends Command {
-    // wheel radius (meters) =
-    // gyro delta (radians) * drive base radius (meters) / wheel position delta
-    // (radians)
-    private double currentEffectiveWheelRadius = 0.0;
+	// wheel radius (meters) =
+	// gyro delta (radians) * drive base radius (meters) / wheel position delta
+	// (radians)
+	private double currentEffectiveWheelRadius = 0.0;
 
-    private double lastGyroYawRads = 0.0, accumGyroYawRads = 0.0;
+	private double lastGyroYawRads = 0.0, accumGyroYawRads = 0.0;
 
-    private double[] startWheelPositions;
+	private double[] startWheelPositions;
 
-    private Swerve swerve;
-    private final DoubleSupplier gyroYawRadsSupplier = () -> swerve.getGyroRotation2d().getRadians();
+	private Swerve swerve;
+	private final DoubleSupplier gyroYawRadsSupplier =
+			() -> swerve.getGyroRotation2d().getRadians();
 
-    // wheel radius (meters) =
-    // gyro delta (radians) * drive base radius (meters) / wheel position delta
-    // (radians)
-    public WheelRadiusCharacterization(Swerve swerve) {
-        this.swerve = swerve;
-        addRequirements(this.swerve);
-    }
+	// wheel radius (meters) =
+	// gyro delta (radians) * drive base radius (meters) / wheel position delta
+	// (radians)
+	public WheelRadiusCharacterization(Swerve swerve) {
+		this.swerve = swerve;
+		addRequirements(this.swerve);
+	}
 
-    @Override
-    public void initialize() {
-        lastGyroYawRads = gyroYawRadsSupplier.getAsDouble();
-        accumGyroYawRads = 0.0;
+	@Override
+	public void initialize() {
+		lastGyroYawRads = gyroYawRadsSupplier.getAsDouble();
+		accumGyroYawRads = 0.0;
 
-        startWheelPositions = swerve.getWheelRadiusCharacterizationPosition();
+		startWheelPositions = swerve.getWheelRadiusCharacterizationPosition();
 
-        System.out.println("\nStarted wheel radius characterization\n");
-    }
+		System.out.println("\nStarted wheel radius characterization\n");
+	}
 
-    @Override
-    public void execute() {
-        
-        swerve.drive(new ChassisVelocities(0.0, 0.0, .5));
-        
-        accumGyroYawRads += MathUtil.angleModulus(gyroYawRadsSupplier.getAsDouble() - lastGyroYawRads);
-        lastGyroYawRads = gyroYawRadsSupplier.getAsDouble();
-        
-        double averageWheelPosition = 0.0;
-        double[] wheelPositions = swerve.getWheelRadiusCharacterizationPosition();
-        
-        for (int i = 0; i < 4; i++) {
-            averageWheelPosition += Math.abs(wheelPositions[i] - startWheelPositions[i]);
-        }
+	@Override
+	public void execute() {
 
-        System.out.println(averageWheelPosition);
+		swerve.drive(new ChassisVelocities(0.0, 0.0, .5));
 
-        averageWheelPosition /= 4.0;
-        
-        double driveRadius = Math.hypot(DriveConstants.WHEEL_BASE, DriveConstants.TRACK_WIDTH) / 2.0;
-        
-        currentEffectiveWheelRadius = (accumGyroYawRads * driveRadius) / averageWheelPosition;
-    }
+		accumGyroYawRads +=
+				MathUtil.angleModulus(gyroYawRadsSupplier.getAsDouble() - lastGyroYawRads);
+		lastGyroYawRads = gyroYawRadsSupplier.getAsDouble();
 
-    @Override
-    public void end(boolean interrupted) {
-        swerve.stopDriving();
-        if (accumGyroYawRads <= Math.PI * 2.0) {
-            System.out.println("\nNot enough data for characterization\n" + accumGyroYawRads);
-        } else {
-            System.out.println(
-                "\nEffective Wheel Radius: "
-                    + Units.metersToInches(currentEffectiveWheelRadius)
-                    + " inches\n");
-        }
-    }
+		double averageWheelPosition = 0.0;
+		double[] wheelPositions = swerve.getWheelRadiusCharacterizationPosition();
 
-    // Returns true when the command should end.
-    @Override
-    public boolean isFinished() {
-        return accumGyroYawRads > Math.PI * 2;
-    }
+		for (int i = 0; i < 4; i++) {
+			averageWheelPosition += Math.abs(wheelPositions[i] - startWheelPositions[i]);
+		}
+
+		System.out.println(averageWheelPosition);
+
+		averageWheelPosition /= 4.0;
+
+		double driveRadius =
+				Math.hypot(DriveConstants.WHEEL_BASE, DriveConstants.TRACK_WIDTH) / 2.0;
+
+		currentEffectiveWheelRadius = (accumGyroYawRads * driveRadius) / averageWheelPosition;
+	}
+
+	@Override
+	public void end(boolean interrupted) {
+		swerve.stopDriving();
+		if (accumGyroYawRads <= Math.PI * 2.0) {
+			System.out.println("\nNot enough data for characterization\n" + accumGyroYawRads);
+		} else {
+			System.out.println(
+					"\nEffective Wheel Radius: "
+							+ Units.metersToInches(currentEffectiveWheelRadius)
+							+ " inches\n");
+		}
+	}
+
+	// Returns true when the command should end.
+	@Override
+	public boolean isFinished() {
+		return accumGyroYawRads > Math.PI * 2;
+	}
 }

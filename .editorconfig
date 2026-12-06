@@ -2,15 +2,24 @@ root = true
 
 [*]
 charset = utf-8
-end_of_line = crlf
+end_of_line = lf
 indent_size = 4
 indent_style = space
 insert_final_newline = true
 max_line_length = 100
 tab_width = 4
+trim_trailing_whitespace = true
 
 [*.java]
 indent_style = tab
+ij_continuation_indent_size = 8
+ij_java_keep_simple_methods_in_one_line = true
+ij_java_keep_simple_classes_in_one_line = true
+ij_java_keep_simple_blocks_in_one_line = true
+ij_java_keep_simple_lambdas_in_one_line = true
+ij_java_use_single_class_imports = true
+ij_java_class_count_to_use_import_on_demand = 999
+ij_java_names_count_to_use_import_on_demand = 999
 
 [*.json]
 indent_size = 2

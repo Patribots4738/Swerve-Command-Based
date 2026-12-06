@@ -11,11 +11,11 @@ public class PatrinomicDriveController {
 	private final PIDController yController;
 	private final ProfiledPIDController thetaController;
 	private boolean firstRun = true;
+
 	public PatrinomicDriveController(
-		PIDController xController,
-		PIDController yController,
-		ProfiledPIDController thetaController
-	) {
+			PIDController xController,
+			PIDController yController,
+			ProfiledPIDController thetaController) {
 		this.xController = xController;
 		this.yController = yController;
 		this.thetaController = thetaController;
@@ -23,11 +23,10 @@ public class PatrinomicDriveController {
 	}
 
 	public ChassisVelocities calculateNextPosition(
-		Pose2d currentPose,
-		Pose2d trajectoryPose,
-		double desiredVelocity,
-		Rotation2d desiredRotation
-	) {
+			Pose2d currentPose,
+			Pose2d trajectoryPose,
+			double desiredVelocity,
+			Rotation2d desiredRotation) {
 		if (firstRun) {
 			thetaController.reset(currentPose.getRotation().getRadians());
 			firstRun = false;
@@ -35,20 +34,18 @@ public class PatrinomicDriveController {
 
 		double xFeedForward = desiredVelocity * trajectoryPose.getRotation().getCos();
 		double yFeedForward = desiredVelocity * trajectoryPose.getRotation().getSin();
-		double thetaFeedForward = thetaController.calculate(
-			currentPose.getRotation().getRadians(),
-			desiredRotation.getRadians()
-		);
+		double thetaFeedForward =
+				thetaController.calculate(
+						currentPose.getRotation().getRadians(), desiredRotation.getRadians());
 
 		double xFeedback = xController.calculate(currentPose.getX(), trajectoryPose.getX());
 		double yFeedback = yController.calculate(currentPose.getY(), trajectoryPose.getY());
 
 		return ChassisVelocityCalculations.fromFieldRelativeSpeeds(
-			xFeedForward + xFeedback,
-			yFeedForward + yFeedback,
-			thetaFeedForward,
-			currentPose.getRotation()
-		);
+				xFeedForward + xFeedback,
+				yFeedForward + yFeedback,
+				thetaFeedForward,
+				currentPose.getRotation());
 	}
 
 	public PIDController getXController() {

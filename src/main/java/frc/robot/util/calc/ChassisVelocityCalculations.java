@@ -11,10 +11,11 @@ public class ChassisVelocityCalculations {
 			double omegaRadiansPerSecond,
 			Rotation2d robotAngle) {
 		var rotated =
-				new Translation2d(vxMetersPerSecond, vyMetersPerSecond).rotateBy(robotAngle.unaryMinus());
+				new Translation2d(vxMetersPerSecond, vyMetersPerSecond)
+						.rotateBy(robotAngle.unaryMinus());
 		return new ChassisVelocities(rotated.getX(), rotated.getY(), omegaRadiansPerSecond);
 	}
-	
+
 	public static ChassisVelocities fromRobotRelativeSpeeds(
 			ChassisVelocities robotRelativeSpeeds, Rotation2d robotAngle) {
 		return fromFieldRelativeSpeeds(

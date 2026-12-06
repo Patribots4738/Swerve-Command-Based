@@ -10,173 +10,183 @@ import frc.robot.util.hardware.phoenix.Kraken.TelemetryPreference;
 
 public class ModuleIOKraken implements ModuleIO {
 
-    private final Kraken driveMotor;
-    private final Kraken turnMotor;
-    private final CANCoderCustom turnEncoder;
+	private final Kraken driveMotor;
+	private final Kraken turnMotor;
+	private final CANCoderCustom turnEncoder;
 
-    /**
-     * Creates new MK4c swerve module.
-     *
-     * @param drivingCANId CAN ID of the driving motor
-     * @param turningCANId CAN ID of the turning motor
-     * @param canCoderId CAN ID of the modules encoder
-     * @param absoluteEncoderOffset Offset of the absolute encoder
-     */
-    public ModuleIOKraken(int drivingCANId, int turningCANId, int canCoderId, double absoluteEncoderOffset) {
-        // TODO: CHANGE USETORQUECONTROL TO TRUE ONCE WE HAVE PHOENIX PRO
-        driveMotor = new Kraken(drivingCANId, CANConstants.DRIVEBASE_BUS, true, false);
-        turnMotor = new Kraken(turningCANId, CANConstants.DRIVEBASE_BUS, true, false);
-        turnEncoder = new CANCoderCustom(canCoderId, CANConstants.DRIVEBASE_BUS);
-        resetDriveEncoder();
-        configEncoder(absoluteEncoderOffset);
-        configMotors();
-    }
+	/**
+	 * Creates new MK4c swerve module.
+	 *
+	 * @param drivingCANId CAN ID of the driving motor
+	 * @param turningCANId CAN ID of the turning motor
+	 * @param canCoderId CAN ID of the modules encoder
+	 * @param absoluteEncoderOffset Offset of the absolute encoder
+	 */
+	public ModuleIOKraken(
+			int drivingCANId, int turningCANId, int canCoderId, double absoluteEncoderOffset) {
+		// TODO: CHANGE USETORQUECONTROL TO TRUE ONCE WE HAVE PHOENIX PRO
+		driveMotor = new Kraken(drivingCANId, CANConstants.DRIVEBASE_BUS, true, false);
+		turnMotor = new Kraken(turningCANId, CANConstants.DRIVEBASE_BUS, true, false);
+		turnEncoder = new CANCoderCustom(canCoderId, CANConstants.DRIVEBASE_BUS);
+		resetDriveEncoder();
+		configEncoder(absoluteEncoderOffset);
+		configMotors();
+	}
 
-    /**
-     * Configures MK5n module's encoders, conversion factor, PID, and current
-     * limit.
-     */
-    private void configMotors() {
+	/** Configures MK5n module's encoders, conversion factor, PID, and current limit. */
+	private void configMotors() {
 
-        turnMotor.setMotorInverted(MK5nSwerveModuleConstants.INVERT_TURNING_MOTOR);
+		turnMotor.setMotorInverted(MK5nSwerveModuleConstants.INVERT_TURNING_MOTOR);
 
-        driveMotor.setGearRatio(MK5nSwerveModuleConstants.DRIVE_GEAR_RATIO);
+		driveMotor.setGearRatio(MK5nSwerveModuleConstants.DRIVE_GEAR_RATIO);
 
-        // Apply position and velocity conversion factors for the driving encoder. The
-        // native units for position and velocity are rotations and RPM, respectively,
-        // but we want meters and meters per second to use with WPILib's swerve APIs.
-        driveMotor.setPositionConversionFactor(MK5nSwerveModuleConstants.DRIVING_ENCODER_POSITION_FACTOR);
-        driveMotor.setVelocityConversionFactor(MK5nSwerveModuleConstants.DRIVING_ENCODER_VELOCITY_FACTOR);
+		// Apply position and velocity conversion factors for the driving encoder. The
+		// native units for position and velocity are rotations and RPM, respectively,
+		// but we want meters and meters per second to use with WPILib's swerve APIs.
+		driveMotor.setPositionConversionFactor(
+				MK5nSwerveModuleConstants.DRIVING_ENCODER_POSITION_FACTOR);
+		driveMotor.setVelocityConversionFactor(
+				MK5nSwerveModuleConstants.DRIVING_ENCODER_VELOCITY_FACTOR);
 
-        // Apply position and velocity conversion factors for the turning encoder. We
-        // want these in radians and radians per second to use with WPILib's swerve
-        // APIs.
-        turnMotor.setPositionConversionFactor(MK5nSwerveModuleConstants.TURNING_ENCODER_POSITION_FACTOR);
-        turnMotor.setVelocityConversionFactor(MK5nSwerveModuleConstants.TURNING_ENCODER_VELOCITY_FACTOR);
+		// Apply position and velocity conversion factors for the turning encoder. We
+		// want these in radians and radians per second to use with WPILib's swerve
+		// APIs.
+		turnMotor.setPositionConversionFactor(
+				MK5nSwerveModuleConstants.TURNING_ENCODER_POSITION_FACTOR);
+		turnMotor.setVelocityConversionFactor(
+				MK5nSwerveModuleConstants.TURNING_ENCODER_VELOCITY_FACTOR);
 
-        // Set status signal update frequencies, optimized for swerve
-        driveMotor.setTelemetryPreference(TelemetryPreference.SWERVE);
-        turnMotor.setTelemetryPreference(TelemetryPreference.SWERVE);
+		// Set status signal update frequencies, optimized for swerve
+		driveMotor.setTelemetryPreference(TelemetryPreference.SWERVE);
+		turnMotor.setTelemetryPreference(TelemetryPreference.SWERVE);
 
-        // We only want to ask for the abs encoder in real life
-        if (FieldConstants.IS_REAL) {
-            turnMotor.setEncoder(turnEncoder.getDeviceID(), MK5nSwerveModuleConstants.TURNING_MOTOR_REDUCTION);
-        }
-        else {
-            turnMotor.setGearRatio(MK5nSwerveModuleConstants.TURNING_MOTOR_REDUCTION);
-        }
+		// We only want to ask for the abs encoder in real life
+		if (FieldConstants.IS_REAL) {
+			turnMotor.setEncoder(
+					turnEncoder.getDeviceID(), MK5nSwerveModuleConstants.TURNING_MOTOR_REDUCTION);
+		} else {
+			turnMotor.setGearRatio(MK5nSwerveModuleConstants.TURNING_MOTOR_REDUCTION);
+		}
 
-        // We only want to ask for the abs encoder in real life
-        if (FieldConstants.IS_REAL) {
-            turnMotor.setEncoder(turnEncoder.getDeviceID(), MK5nSwerveModuleConstants.TURNING_MOTOR_REDUCTION);
-        }
+		// We only want to ask for the abs encoder in real life
+		if (FieldConstants.IS_REAL) {
+			turnMotor.setEncoder(
+					turnEncoder.getDeviceID(), MK5nSwerveModuleConstants.TURNING_MOTOR_REDUCTION);
+		}
 
-        turnMotor.setPositionClosedLoopWrappingEnabled(true);
+		turnMotor.setPositionClosedLoopWrappingEnabled(true);
 
-        setDriveGains(MK5nSwerveModuleConstants.DRIVING_GAINS);
-        setTurnGains(MK5nSwerveModuleConstants.TURNING_GAINS);
+		setDriveGains(MK5nSwerveModuleConstants.DRIVING_GAINS);
+		setTurnGains(MK5nSwerveModuleConstants.TURNING_GAINS);
 
-        driveMotor.setTorqueCurrentLimits(
-                -MK5nSwerveModuleConstants.DRIVING_MOTOR_TORQUE_LIMIT_AMPS,
-                MK5nSwerveModuleConstants.DRIVING_MOTOR_TORQUE_LIMIT_AMPS);
-        turnMotor.setTorqueCurrentLimits(
-                -MK5nSwerveModuleConstants.TURNING_MOTOR_TORQUE_LIMIT_AMPS,
-                MK5nSwerveModuleConstants.TURNING_MOTOR_TORQUE_LIMIT_AMPS);
+		driveMotor.setTorqueCurrentLimits(
+				-MK5nSwerveModuleConstants.DRIVING_MOTOR_TORQUE_LIMIT_AMPS,
+				MK5nSwerveModuleConstants.DRIVING_MOTOR_TORQUE_LIMIT_AMPS);
+		turnMotor.setTorqueCurrentLimits(
+				-MK5nSwerveModuleConstants.TURNING_MOTOR_TORQUE_LIMIT_AMPS,
+				MK5nSwerveModuleConstants.TURNING_MOTOR_TORQUE_LIMIT_AMPS);
 
-        setDriveBrakeMode(true);
-        setTurnBrakeMode(true);
-    }
+		setDriveBrakeMode(true);
+		setTurnBrakeMode(true);
+	}
 
-    private void configEncoder(double absoluteEncoderOffset) {
-        turnEncoder.configureMagnetSensor(false, absoluteEncoderOffset);
-        turnEncoder.setPositionConversionFactor(MK5nSwerveModuleConstants.TURNING_ENCODER_POSITION_FACTOR);
-        turnEncoder.setVelocityConversionFactor(MK5nSwerveModuleConstants.TURNING_ENCODER_VELOCITY_FACTOR);
-    }
+	private void configEncoder(double absoluteEncoderOffset) {
+		turnEncoder.configureMagnetSensor(false, absoluteEncoderOffset);
+		turnEncoder.setPositionConversionFactor(
+				MK5nSwerveModuleConstants.TURNING_ENCODER_POSITION_FACTOR);
+		turnEncoder.setVelocityConversionFactor(
+				MK5nSwerveModuleConstants.TURNING_ENCODER_VELOCITY_FACTOR);
+	}
 
-    /**
-     * Updates the inputs sent to the Mk5n module.
-     */
-    @Override
-    public void updateInputs(ModuleIOInputs inputs) {
+	/** Updates the inputs sent to the Mk5n module. */
+	@Override
+	public void updateInputs(ModuleIOInputs inputs) {
 
-        // Call refreshALl() to refresh all status signals, and check in on him :)
-        inputs.driverMotorConnected = driveMotor.refreshSignals().isOK();
-        // 800 m is roughly the value at which the talonfx position "flips", leading to odometry bugs
-        inputs.drivePositionFlipped = (inputs.drivePositionMeters > 800 && driveMotor.getPositionAsDouble() < -800);
-        inputs.drivePositionMeters = driveMotor.getPositionAsDouble();
-        inputs.driveVelocityMPS = driveMotor.getVelocityAsDouble();
-        inputs.driveAppliedVolts = driveMotor.getVoltageAsDouble();
-        inputs.driveSupplyCurrentAmps = driveMotor.getSupplyCurrentAsDouble();
-        inputs.driveStatorCurrentAmps = driveMotor.getStatorCurrentAsDouble();
-        inputs.driveTempCelcius = driveMotor.getTemperatureAsDouble();
+		// Call refreshALl() to refresh all status signals, and check in on him :)
+		inputs.driverMotorConnected = driveMotor.refreshSignals().isOK();
+		// 800 m is roughly the value at which the talonfx position "flips", leading to odometry
+		// bugs
+		inputs.drivePositionFlipped =
+				(inputs.drivePositionMeters > 800 && driveMotor.getPositionAsDouble() < -800);
+		inputs.drivePositionMeters = driveMotor.getPositionAsDouble();
+		inputs.driveVelocityMPS = driveMotor.getVelocityAsDouble();
+		inputs.driveAppliedVolts = driveMotor.getVoltageAsDouble();
+		inputs.driveSupplyCurrentAmps = driveMotor.getSupplyCurrentAsDouble();
+		inputs.driveStatorCurrentAmps = driveMotor.getStatorCurrentAsDouble();
+		inputs.driveTempCelsius = driveMotor.getTemperatureAsDouble();
 
-        // Call refreshALl() to refresh all status signals, and check in on him :)
-        inputs.turnMotorConnected = turnMotor.refreshSignals().isOK();
-        inputs.turnInternalPositionRads = turnMotor.getPositionAsDouble();
-        inputs.turnInternalVelocityRadsPerSec = turnMotor.getVelocityAsDouble();
-        inputs.turnAppliedVolts = turnMotor.getVoltageAsDouble();
-        inputs.turnSupplyCurrentAmps = turnMotor.getSupplyCurrentAsDouble();
-        inputs.turnStatorCurrentAmps = turnMotor.getStatorCurrentAsDouble();
-        inputs.turnTempCelcius = turnMotor.getTemperatureAsDouble();
+		// Call refreshALl() to refresh all status signals, and check in on him :)
+		inputs.turnMotorConnected = turnMotor.refreshSignals().isOK();
+		inputs.turnInternalPositionRads = turnMotor.getPositionAsDouble();
+		inputs.turnInternalVelocityRadsPerSec = turnMotor.getVelocityAsDouble();
+		inputs.turnAppliedVolts = turnMotor.getVoltageAsDouble();
+		inputs.turnSupplyCurrentAmps = turnMotor.getSupplyCurrentAsDouble();
+		inputs.turnStatorCurrentAmps = turnMotor.getStatorCurrentAsDouble();
+		inputs.turnTempCelsius = turnMotor.getTemperatureAsDouble();
 
-        // Call refreshALl() to refresh all status signals (only if he is real)
-        if (!FieldConstants.IS_SIMULATION) {
-            inputs.turnEncoderConnected = turnEncoder.refreshSignals().isOK();
-        }
+		// Call refreshALl() to refresh all status signals (only if he is real)
+		if (!FieldConstants.IS_SIMULATION) {
+			inputs.turnEncoderConnected = turnEncoder.refreshSignals().isOK();
+		}
 
-        inputs.turnEncoderAbsPositionRads = inputs.turnEncoderConnected ? turnEncoder.getAbsolutePositionAsDouble() : inputs.turnInternalPositionRads;
-        inputs.turnEncoderPositionRads = inputs.turnEncoderConnected ? turnEncoder.getPositionAsDouble() : inputs.turnInternalPositionRads;
-        inputs.turnEncoderVelocityRadsPerSec = inputs.turnEncoderConnected ? turnEncoder.getVelocityAsDouble() : inputs.turnInternalVelocityRadsPerSec;
+		inputs.turnEncoderAbsPositionRads =
+				inputs.turnEncoderConnected
+						? turnEncoder.getAbsolutePositionAsDouble()
+						: inputs.turnInternalPositionRads;
+		inputs.turnEncoderPositionRads =
+				inputs.turnEncoderConnected
+						? turnEncoder.getPositionAsDouble()
+						: inputs.turnInternalPositionRads;
+		inputs.turnEncoderVelocityRadsPerSec =
+				inputs.turnEncoderConnected
+						? turnEncoder.getVelocityAsDouble()
+						: inputs.turnInternalVelocityRadsPerSec;
+	}
 
-    }
+	/** Resets drive encoder to 0. */
+	@Override
+	public void resetDriveEncoder() {
+		driveMotor.resetEncoder(0);
+	}
 
-    /**
-     * Resets drive encoder to 0.
-     */
-    @Override
-    public void resetDriveEncoder() {
-        driveMotor.resetEncoder(0);
-    }
+	@Override
+	public void setDriveBrakeMode(boolean brake) {
+		driveMotor.setBrakeMode(brake);
+	}
 
-    @Override
-    public void setDriveBrakeMode(boolean brake) {
-        driveMotor.setBrakeMode(brake);
-    }
+	@Override
+	public void setTurnBrakeMode(boolean brake) {
+		turnMotor.setBrakeMode(brake);
+	}
 
-    @Override
-    public void setTurnBrakeMode(boolean brake) {
-        turnMotor.setBrakeMode(brake);
-    }
+	@Override
+	public void runDriveCharacterization(double input, double turnAngle) {
+		turnMotor.setTargetPosition(turnAngle);
+		driveMotor.setVoltageOutput(input);
+	}
 
-    @Override
-    public void runDriveCharacterization(double input, double turnAngle) {
-        turnMotor.setTargetPosition(turnAngle);
-        driveMotor.setVoltageOutput(input);
-    }
+	@Override
+	public void runTurnCharacterization(double input) {
+		turnMotor.setVoltageOutput(input);
+	}
 
-    @Override
-    public void runTurnCharacterization(double input) {
-        turnMotor.setVoltageOutput(input);
-    }
+	@Override
+	public void runDriveVelocity(double velocity, double feedforward) {
+		driveMotor.setTargetVelocity(velocity, feedforward);
+	}
 
-    @Override
-    public void runDriveVelocity(double velocity, double feedforward) {
-        driveMotor.setTargetVelocity(velocity, feedforward);
-    }
+	@Override
+	public void setTurnPosition(double position) {
+		turnMotor.setTargetPosition(position);
+	}
 
-    @Override
-    public void setTurnPosition(double position) {
-        turnMotor.setTargetPosition(position);
-    }
+	@Override
+	public void setDriveGains(GainConstants gains) {
+		driveMotor.setGains(gains);
+	}
 
-    @Override
-    public void setDriveGains(GainConstants gains) {
-        driveMotor.setGains(gains);
-    }
-
-    @Override
-    public void setTurnGains(GainConstants gains) {
-        turnMotor.setGains(gains);
-    }
-
+	@Override
+	public void setTurnGains(GainConstants gains) {
+		turnMotor.setGains(gains);
+	}
 }

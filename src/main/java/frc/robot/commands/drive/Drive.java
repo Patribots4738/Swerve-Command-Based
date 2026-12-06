@@ -12,86 +12,87 @@ import java.util.function.Supplier;
 
 public class Drive extends Command {
 
-    private final Swerve swerve;
+	private final Swerve swerve;
 
-    private final DoubleSupplier xSupplier;
-    private final DoubleSupplier ySupplier;
-    private final DoubleSupplier rotationSupplier;
-    private final BooleanSupplier fieldRelativeSupplier;
-    private final BooleanSupplier shouldMirror;
+	private final DoubleSupplier xSupplier;
+	private final DoubleSupplier ySupplier;
+	private final DoubleSupplier rotationSupplier;
+	private final BooleanSupplier fieldRelativeSupplier;
+	private final BooleanSupplier shouldMirror;
 
-    public Drive(
-            Swerve swerve,
-            DoubleSupplier xSupplier,
-            DoubleSupplier ySupplier,
-            DoubleSupplier rotationsSupplier,
-            BooleanSupplier fieldRelativeSupplier,
-            BooleanSupplier shouldMirror) {
+	public Drive(
+			Swerve swerve,
+			DoubleSupplier xSupplier,
+			DoubleSupplier ySupplier,
+			DoubleSupplier rotationsSupplier,
+			BooleanSupplier fieldRelativeSupplier,
+			BooleanSupplier shouldMirror) {
 
-        this.swerve = swerve;
+		this.swerve = swerve;
 
-        this.xSupplier = xSupplier;
-        this.ySupplier = ySupplier;
-        this.rotationSupplier = rotationsSupplier;
+		this.xSupplier = xSupplier;
+		this.ySupplier = ySupplier;
+		this.rotationSupplier = rotationsSupplier;
 
-        this.fieldRelativeSupplier = fieldRelativeSupplier;
-        this.shouldMirror = shouldMirror;
+		this.fieldRelativeSupplier = fieldRelativeSupplier;
+		this.shouldMirror = shouldMirror;
 
-        addRequirements(swerve);
-    }
+		addRequirements(swerve);
+	}
 
-    public Drive(Swerve swerve, Supplier<ChassisVelocities> speeds, BooleanSupplier fieldRelativeSupplier, BooleanSupplier shouldMirror) {
+	public Drive(
+			Swerve swerve,
+			Supplier<ChassisVelocities> speeds,
+			BooleanSupplier fieldRelativeSupplier,
+			BooleanSupplier shouldMirror) {
 
-        this.swerve = swerve;
+		this.swerve = swerve;
 
-        this.xSupplier = () -> speeds.get().vy;
-        this.ySupplier = () -> speeds.get().vx;
-        this.rotationSupplier = () -> speeds.get().omega;
+		this.xSupplier = () -> speeds.get().vy;
+		this.ySupplier = () -> speeds.get().vx;
+		this.rotationSupplier = () -> speeds.get().omega;
 
-        this.fieldRelativeSupplier = fieldRelativeSupplier;
-        this.shouldMirror = shouldMirror;
+		this.fieldRelativeSupplier = fieldRelativeSupplier;
+		this.shouldMirror = shouldMirror;
 
-        addRequirements(swerve);
-    }
+		addRequirements(swerve);
+	}
 
-    @Override
-    public void initialize() {
-    }
+	@Override
+	public void initialize() {}
 
-    @Override
-    public void execute() {
-        double x = xSupplier.getAsDouble();
-        // The driver's right is negative 
-        // on the field's axis
-        double y = -ySupplier.getAsDouble();
-        double rotation = rotationSupplier.getAsDouble();
-        if (shouldMirror.getAsBoolean() || !fieldRelativeSupplier.getAsBoolean()) {
-            x *= -1;
-            y *= -1;
-        }
-        if (x + y + rotation == 0 
-            && Robot.gameMode == GameMode.TELEOP) {
-            swerve.setWheelsX();
-        }
-        else {
-            double linearVelocity = swerve.getMaxLinearVelocity();
-            double angularVelocity = swerve.getMaxAngularVelocity();
-            double multiplier = swerve.getDriveMultiplier();
-            swerve.drive(
-                x * linearVelocity * multiplier,
-                y * linearVelocity * multiplier,
-                rotation * angularVelocity * multiplier,
-                fieldRelativeSupplier.getAsBoolean());
-        }
-    }
+	@Override
+	public void execute() {
+		double x = xSupplier.getAsDouble();
+		// The driver's right is negative
+		// on the field's axis
+		double y = -ySupplier.getAsDouble();
+		double rotation = rotationSupplier.getAsDouble();
+		if (shouldMirror.getAsBoolean() || !fieldRelativeSupplier.getAsBoolean()) {
+			x *= -1;
+			y *= -1;
+		}
+		if (x + y + rotation == 0 && Robot.gameMode == GameMode.TELEOP) {
+			swerve.setWheelsX();
+		} else {
+			double linearVelocity = swerve.getMaxLinearVelocity();
+			double angularVelocity = swerve.getMaxAngularVelocity();
+			double multiplier = swerve.getDriveMultiplier();
+			swerve.drive(
+					x * linearVelocity * multiplier,
+					y * linearVelocity * multiplier,
+					rotation * angularVelocity * multiplier,
+					fieldRelativeSupplier.getAsBoolean());
+		}
+	}
 
-    @Override
-    public void end(boolean interrupted) {
-        swerve.drive(0, 0, 0, false);
-    }
+	@Override
+	public void end(boolean interrupted) {
+		swerve.drive(0, 0, 0, false);
+	}
 
-    @Override
-    public boolean isFinished() {
-        return false;
-    }
+	@Override
+	public boolean isFinished() {
+		return false;
+	}
 }

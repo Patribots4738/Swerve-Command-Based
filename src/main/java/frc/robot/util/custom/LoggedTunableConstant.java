@@ -1,38 +1,37 @@
 package frc.robot.util.custom;
 
 import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
-
 import org.wpilib.command2.Command;
 import org.wpilib.command2.button.Trigger;
 
 public class LoggedTunableConstant extends LoggedNetworkNumber {
 
-    private double previousValue;
-    
-    public LoggedTunableConstant(String key, double defaultValue) {
-        super("Tunable/Constants/" + key, defaultValue);
-        this.previousValue = defaultValue;
-    }
+	private double previousValue;
 
-    public LoggedTunableConstant(String key) {
-        this(key, 0.0);
-    }
+	public LoggedTunableConstant(String key, double defaultValue) {
+		super("Tunable/Constants/" + key, defaultValue);
+		this.previousValue = defaultValue;
+	}
 
-    public boolean ifChanged() {
-        return get() != previousValue;
-    }
+	public LoggedTunableConstant(String key) {
+		this(key, 0.0);
+	}
 
-    public Trigger onChanged() {
-        return new Trigger(this::ifChanged);
-    }
+	public boolean ifChanged() {
+		return get() != previousValue;
+	}
 
-    public Trigger onChanged(Command command) {
-        return this.onChanged().onTrue(command);
-    }
-    
-    @Override
-    public void periodic() {
-        previousValue = get();
-        super.periodic();
-    }
+	public Trigger onChanged() {
+		return new Trigger(this::ifChanged);
+	}
+
+	public Trigger onChanged(Command command) {
+		return this.onChanged().onTrue(command);
+	}
+
+	@Override
+	public void periodic() {
+		previousValue = get();
+		super.periodic();
+	}
 }

@@ -1,9 +1,10 @@
 package frc.robot;
 
-import frc.robot.util.Constants.*;
+import frc.robot.util.Constants.AutoConstants;
+import frc.robot.util.Constants.DriveConstants;
+import frc.robot.util.Constants.KrakenMotorConstants;
+import frc.robot.util.Constants.LoggingConstants;
 import frc.robot.util.hardware.phoenix.Kraken;
-import frc.robot.util.hardware.rev.Neo;
-import frc.robot.util.hardware.rev.NeoPhysicsSim;
 import org.littletonrobotics.junction.LogFileUtil;
 import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
@@ -26,172 +27,171 @@ import java.util.Optional;
  */
 public class Robot extends LoggedRobot {
 
-    private static Optional<Alliance> alliance = Optional.empty();
-    public static GameMode gameMode = GameMode.DISABLED;
-    public static enum GameMode {
-        DISABLED,
-        AUTONOMOUS,
-        TELEOP,
-        TEST
-    };
+	private static Optional<Alliance> alliance = Optional.empty();
+	public static GameMode gameMode = GameMode.DISABLED;
 
-    public static double currentTimestamp = 0;
-    public static double previousTimestamp = 0;
+	public static enum GameMode {
+		DISABLED,
+		AUTONOMOUS,
+		TELEOP,
+		TEST
+	}
 
-    private Command autonomousCommand;
+	public static double currentTimestamp = 0;
+	public static double previousTimestamp = 0;
 
-    private final RobotContainer robotContainer;
+	private Command autonomousCommand;
 
-    public Robot() {
-        // Git metadata for tracking version for AKit
-        Logger.recordMetadata("ProjectName", BuildConstants.MAVEN_NAME);
-        Logger.recordMetadata("BuildDate", BuildConstants.BUILD_DATE);
-        Logger.recordMetadata("GitSHA", BuildConstants.GIT_SHA);
-        Logger.recordMetadata("GitDate", BuildConstants.GIT_DATE);
-        Logger.recordMetadata("GitBranch", BuildConstants.GIT_BRANCH);
+	private final RobotContainer robotContainer;
 
-        switch (LoggingConstants.getMode()) {
-            case REAL:
-                Logger.addDataReceiver(new WPILOGWriter("/media/sda1/logs")); // Log to a USB stick
-                Logger.addDataReceiver(new NT4Publisher()); // Publish data to NetworkTables
-                break;
-            case REPLAY:
-                String logPath = LogFileUtil.findReplayLog(); // Pull the replay log from AdvantageScope (or prompt the user)
-                Logger.setReplaySource(new WPILOGReader(logPath)); // Read replay log
-                Logger.addDataReceiver(new WPILOGWriter(LogFileUtil
-                    .addPathSuffix(logPath, "_sim"))); // Save outputs to a new log
-                    break;
-            case SIM:
-                Logger.addDataReceiver(new NT4Publisher()); // Publish data to NetworkTables
-                break;
-        }
-        
-        Logger.start(); 
+	public Robot() {
+		// Git metadata for tracking version for AKit
+		Logger.recordMetadata("ProjectName", BuildConstants.MAVEN_NAME);
+		Logger.recordMetadata("BuildDate", BuildConstants.BUILD_DATE);
+		Logger.recordMetadata("GitSHA", BuildConstants.GIT_SHA);
+		Logger.recordMetadata("GitDate", BuildConstants.GIT_DATE);
+		Logger.recordMetadata("GitBranch", BuildConstants.GIT_BRANCH);
 
-        robotContainer = new RobotContainer();
-    }
-    
-    @Override
-    public void driverStationConnected() {
-        DriverStationBackend.silenceJoystickConnectionWarning(true);
-    }
+		switch (LoggingConstants.getMode()) {
+			case REAL:
+				Logger.addDataReceiver(new WPILOGWriter("/media/sda1/logs")); // Log to a USB stick
+				Logger.addDataReceiver(new NT4Publisher()); // Publish data to NetworkTables
+				break;
+			case REPLAY:
+				String logPath =
+						LogFileUtil.findReplayLog(); // Pull the replay log from AdvantageScope (or
+				// prompt the user)
+				Logger.setReplaySource(new WPILOGReader(logPath)); // Read replay log
+				Logger.addDataReceiver(
+						new WPILOGWriter(
+								LogFileUtil.addPathSuffix(
+										logPath, "_sim"))); // Save outputs to a new log
+				break;
+			case SIM:
+				Logger.addDataReceiver(new NT4Publisher()); // Publish data to NetworkTables
+				break;
+		}
 
-    /**
-     * This function is called every 20 ms, no matter the mode. Used for items like diagnostics
-     * ran during disabled, autonomous, teleoperated and test. :D
-     * <p>
-     * This runs after the mode specific periodic functions, but before LiveWindow and
-     * SmartDashboard integrated updating.
-     */
-    @Override
-    public void robotPeriodic() {
-        Robot.previousTimestamp = Robot.currentTimestamp;
-        Robot.currentTimestamp = Timer.getTimestamp();
-        CommandScheduler.getInstance().run();
-    }
+		Logger.start();
 
-    @Override
-    public void disabledInit() {
-        Robot.gameMode = GameMode.DISABLED;
-        robotContainer.onDisabled();
-    }
-    
-    @Override
-    public void disabledPeriodic() {
-        // Now while this may not necessarily be a constant...
-        // it needs to be updated.
-        DriverStationBackend.refreshData();
-        Robot.alliance = DriverStationBackend.getAlliance();
-    }
-
-    @Override
-    public void disabledExit() {
-        // Shut off NetworkTables broadcasting for most logging calls
-        // if we are at competition
-        RobotContainer.gameModeStart = currentTimestamp;
-        // Monologue.setFileOnly(DriverStation.isFMSAttached());
-    }
-
-    @Override   
-    public void autonomousInit() {
-        DriveConstants.MAX_SPEED_METERS_PER_SECOND = AutoConstants.MAX_SPEED_METERS_PER_SECOND;
-        Robot.gameMode = GameMode.AUTONOMOUS;
-        robotContainer.onEnabled();
-        // We only need to update alliance becuase
-        // sim GUI starts the bot in a "disconnected"
-        // state which won't update the alliance before
-        // we enable...
-        DriverStationBackend.refreshData();
-        Robot.alliance = DriverStationBackend.getAlliance();
-
-        autonomousCommand = robotContainer.getAutonomousCommand();
-
-        if (autonomousCommand != null) {
-            CommandScheduler.getInstance().schedule(autonomousCommand);
-        }
-    }
-
-    @Override
-    public void autonomousPeriodic() {
-    }
-
-    @Override
-    public void autonomousExit() {
-        // Stop our autonomous command if it is still running.
-        System.out.printf(
-            "*** Auto finished in %.2f secs ***%n", Robot.currentTimestamp - RobotContainer.gameModeStart);
-        if (autonomousCommand != null) {
-            autonomousCommand.cancel();
-        }
-    }
-
-    @Override
-    public void teleopInit() {
-        Robot.gameMode = GameMode.TELEOP;
-        robotContainer.onEnabled();
-    }
-
-    @Override
-    public void teleopPeriodic() {
-    }
+		robotContainer = new RobotContainer();
+	}
 
 	@Override
-    public void utilityInit() {
-        // Cancels all running commands at the start of test mode.
-        Robot.gameMode = GameMode.TEST;
-        CommandScheduler.getInstance().cancelAll();
-        robotContainer.onEnabled();
-    }
+	public void driverStationConnected() {
+		DriverStationBackend.silenceJoystickConnectionAlert(true);
+	}
 
-    @Override
-    public void utilityPeriodic() {
-    }
-
-    @Override
-    public void utilityExit() {
-        // Switch back to the normal button loop!
-        CommandScheduler.getInstance().setActiveButtonLoop(CommandScheduler.getInstance().getDefaultButtonLoop());
-    }
-	
+	/**
+	 * This function is called every 20 ms, no matter the mode. Used for items like diagnostics ran
+	 * during disabled, autonomous, teleoperated and test. :D
+	 *
+	 * <p>This runs after the mode specific periodic functions, but before LiveWindow and
+	 * SmartDashboard integrated updating.
+	 */
 	@Override
-    public void simulationPeriodic() {
-        NeoPhysicsSim.getInstance().run();
-        Robot.alliance = DriverStationBackend.getAlliance();
+	public void robotPeriodic() {
+		Robot.previousTimestamp = Robot.currentTimestamp;
+		Robot.currentTimestamp = Timer.getTimestamp();
+		CommandScheduler.getInstance().run();
+	}
 
-        for (Neo neo : NeoMotorConstants.NEO_MOTOR_MAP.values()) {
-            neo.tick();
-        }
+	@Override
+	public void disabledInit() {
+		Robot.gameMode = GameMode.DISABLED;
+		robotContainer.onDisabled();
+	}
 
-        for (Kraken kraken : KrakenMotorConstants.KRAKEN_MOTOR_MAP.values()) {
-            kraken.tick();
-        }   
-    }
+	@Override
+	public void disabledPeriodic() {
+		// Now while this may not necessarily be a constant...
+		// it needs to be updated.
+		DriverStationBackend.refreshData();
+		Robot.alliance = DriverStationBackend.getAlliance();
+	}
 
-    public static boolean isRedAlliance() {
-        return alliance.equals(Optional.of(Alliance.RED));
-    }
+	@Override
+	public void disabledExit() {
+		// Shut off NetworkTables broadcasting for most logging calls
+		// if we are at competition
+		RobotContainer.gameModeStart = currentTimestamp;
+		// Monologue.setFileOnly(DriverStation.isFMSAttached());
+	}
 
-    public static boolean isBlueAlliance() {
-        return alliance.equals(Optional.of(Alliance.BLUE));
-    }
+	@Override
+	public void autonomousInit() {
+		DriveConstants.MAX_SPEED_METERS_PER_SECOND = AutoConstants.MAX_SPEED_METERS_PER_SECOND;
+		Robot.gameMode = GameMode.AUTONOMOUS;
+		robotContainer.onEnabled();
+		// We only need to update alliance becuase
+		// sim GUI starts the bot in a "disconnected"
+		// state which won't update the alliance before
+		// we enable...
+		DriverStationBackend.refreshData();
+		Robot.alliance = DriverStationBackend.getAlliance();
+
+		autonomousCommand = robotContainer.getAutonomousCommand();
+
+		if (autonomousCommand != null) {
+			CommandScheduler.getInstance().schedule(autonomousCommand);
+		}
+	}
+
+	@Override
+	public void autonomousPeriodic() {}
+
+	@Override
+	public void autonomousExit() {
+		// Stop our autonomous command if it is still running.
+		System.out.printf(
+				"*** Auto finished in %.2f secs ***%n",
+				Robot.currentTimestamp - RobotContainer.gameModeStart);
+		if (autonomousCommand != null) {
+			autonomousCommand.cancel();
+		}
+	}
+
+	@Override
+	public void teleopInit() {
+		Robot.gameMode = GameMode.TELEOP;
+		robotContainer.onEnabled();
+	}
+
+	@Override
+	public void teleopPeriodic() {}
+
+	@Override
+	public void utilityInit() {
+		// Cancels all running commands at the start of test mode.
+		Robot.gameMode = GameMode.TEST;
+		CommandScheduler.getInstance().cancelAll();
+		robotContainer.onEnabled();
+	}
+
+	@Override
+	public void utilityPeriodic() {}
+
+	@Override
+	public void utilityExit() {
+		// Switch back to the normal button loop!
+		CommandScheduler.getInstance()
+				.setActiveButtonLoop(CommandScheduler.getInstance().getDefaultButtonLoop());
+	}
+
+	@Override
+	public void simulationPeriodic() {
+		Robot.alliance = DriverStationBackend.getAlliance();
+
+		for (Kraken kraken : KrakenMotorConstants.KRAKEN_MOTOR_MAP.values()) {
+			kraken.tick();
+		}
+	}
+
+	public static boolean isRedAlliance() {
+		return alliance.equals(Optional.of(Alliance.RED));
+	}
+
+	public static boolean isBlueAlliance() {
+		return alliance.equals(Optional.of(Alliance.BLUE));
+	}
 }

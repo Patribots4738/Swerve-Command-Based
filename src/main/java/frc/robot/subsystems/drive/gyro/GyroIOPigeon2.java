@@ -4,27 +4,26 @@ import frc.robot.util.Constants.CANConstants;
 import frc.robot.util.hardware.phoenix.Pigeon2Custom;
 
 public class GyroIOPigeon2 implements GyroIO {
-    private final Pigeon2Custom pigeon;
+	private final Pigeon2Custom pigeon;
 
-    public GyroIOPigeon2(int canId) {
-        pigeon = new Pigeon2Custom(canId, CANConstants.MAIN_BUS);
-    }
+	public GyroIOPigeon2(int canId) {
+		pigeon = new Pigeon2Custom(canId, CANConstants.MAIN_BUS);
+	}
 
-    @Override
-    public void updateInputs(GyroIOInputs inputs) {
-        // refresh all status signals
-        inputs.isConnected = pigeon.refreshSignals().isOK();
-        inputs.yawRotation2d = pigeon.getRotation2d();
-        inputs.pitchRads = pigeon.getPitchRadians();
-        inputs.rollRads = pigeon.getRollRadians();
-        inputs.yawVelocityRadsPerSec = pigeon.getYawVelocityRadiansPerSec();
-        inputs.pitchVelocityRadsPerSec = pigeon.getPitchVelocityRadiansPerSec();
-        inputs.rollVelocityRadsPerSec = pigeon.getRollVelocityRadiansPerSec();
-    }
+	@Override
+	public void updateInputs(GyroIOInputs inputs) {
+		// refresh all status signals
+		inputs.isConnected = pigeon.refreshSignals().isOK();
+		inputs.yawRotation2d = pigeon.getRotation2d();
+		inputs.pitchRads = pigeon.getPitchRadians();
+		inputs.rollRads = pigeon.getRollRadians();
+		inputs.yawVelocityRadsPerSec = pigeon.getYawVelocityRadiansPerSec();
+		inputs.pitchVelocityRadsPerSec = pigeon.getPitchVelocityRadiansPerSec();
+		inputs.rollVelocityRadsPerSec = pigeon.getRollVelocityRadiansPerSec();
+	}
 
-    @Override
-    public void setYaw(double degrees) {
-        pigeon.setYaw(degrees);
-    }
-
+	@Override
+	public void setYaw(double degrees) {
+		pigeon.setYaw(degrees);
+	}
 }
