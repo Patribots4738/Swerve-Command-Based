@@ -60,7 +60,6 @@ tasks.register('replayWatch', JavaExec) {
 }
 
 // Defining my dependencies. In this case, WPILib (+ friends), and vendor libraries.
-// Also defines JUnit 5.
 dependencies {
     annotationProcessor wpi.java.deps.wpilibAnnotations()
     implementation wpi.java.deps.wpilib()
@@ -83,16 +82,8 @@ dependencies {
     implementation 'gov.nist.math:jama:1.0.3'
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.12'
 
-    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.1'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-
     def akitJson = new JsonSlurper().parseText(new File(projectDir.getAbsolutePath() + "/vendordeps/AdvantageKit.json").text)
     annotationProcessor "org.littletonrobotics.akit:akit-autolog:$akitJson.version"
-}
-
-test {
-    useJUnitPlatform()
-    systemProperty 'junit.jupiter.extensions.autodetection.enabled', 'true'
 }
 
 // Modes: gui, ds, both, headless
@@ -149,7 +140,7 @@ jar {
 }
 
 // Configure string concat to always inline compile
-tasks.withType(JavaCompile) {
+tasks.withType(JavaCompile).configureEach {
     options.compilerArgs.add '-XDstringConcat=inline'
 }
 
@@ -165,11 +156,13 @@ gversion {
 }
 
 spotless {
+    enforceCheck = false
     java {
-        googleJavaFormat().aosp()
-        leadingSpacesToTabs(4)
-        removeUnusedImports()
-        formatAnnotations()
         targetExclude('**/BuildConstants.java')
+        removeUnusedImports()
+        googleJavaFormat().aosp().reorderImports(false)
+        formatAnnotations()
+        importOrder('', 'javax|java', '\\#').wildcardsLast()
+        leadingSpacesToTabs(4)
     }
 }

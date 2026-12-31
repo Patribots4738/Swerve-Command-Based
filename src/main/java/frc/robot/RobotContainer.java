@@ -1,8 +1,5 @@
 package frc.robot;
 
-import com.pathplanner.lib.config.PIDConstants;
-import com.pathplanner.lib.controllers.PPHolonomicDriveController;
-import frc.robot.Robot.GameMode;
 import frc.robot.commands.characterization.FeedForwardCharacterization;
 import frc.robot.commands.characterization.StaticCharacterization;
 import frc.robot.commands.characterization.WheelRadiusCharacterization;
@@ -20,21 +17,19 @@ import org.wpilib.command2.CommandScheduler;
 import org.wpilib.command2.Commands;
 import org.wpilib.driverstation.Gamepad;
 import org.wpilib.event.EventLoop;
-import org.wpilib.hardware.power.PowerDistribution;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
-import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.smartdashboard.Field2d;
 
 import java.util.function.BooleanSupplier;
 
 public class RobotContainer {
 
-	private PowerDistribution pdh;
+	//	private PowerDistribution pdh;
 
-	private EventLoop testButtonBindingLoop = new EventLoop();
+	private final EventLoop testButtonBindingLoop = new EventLoop();
 
 	private final PatriBoxController driver;
 
@@ -48,8 +43,8 @@ public class RobotContainer {
 
 	public static Field2d field2d = new Field2d();
 
-	private PathPlannerStorage pathPlannerStorage;
-	private static HDCTuner HDCTuner;
+	private final PathPlannerStorage pathPlannerStorage;
+	private final HDCTuner hdcTuner;
 
 	// Draggables
 	@AutoLogOutput(key = "Draggables/FreshCode")
@@ -69,6 +64,9 @@ public class RobotContainer {
 
 	@AutoLogOutput(key = "Draggables/GameModeStart")
 	public static double gameModeStart = 0;
+
+	@AutoLogOutput(key = "Draggables/AutoStartingPose")
+	public static Pose2d autoStartingPose = Pose2d.ZERO;
 
 	public RobotContainer() {
 
@@ -99,7 +97,7 @@ public class RobotContainer {
 						robotRelativeSupplier,
 						() -> (robotRelativeSupplier.getAsBoolean() && Robot.isRedAlliance())));
 
-		HDCTuner =
+		hdcTuner =
 				new HDCTuner(
 						AutoConstants.HDC.getXController(), AutoConstants.HDC.getThetaController());
 
@@ -143,7 +141,9 @@ public class RobotContainer {
 		configureOperatorBindings(operator);
 	}
 
-	private void configureTimedEvents() {}
+	private void configureTimedEvents() {
+		// Reserved for future timed events.
+	}
 
 	private void configureDriverBindings(PatriBoxController controller) {
 
@@ -165,6 +165,7 @@ public class RobotContainer {
 		controller.button(Gamepad.Button.FACE_UP).whileTrue(swerve.getSetWheelsZero());
 	}
 
+	@SuppressWarnings("UnusedParameters")
 	private void configureOperatorBindings(PatriBoxController controller) {
 
 		// controller.povUp()
@@ -184,201 +185,62 @@ public class RobotContainer {
 		//         .finallyDo(() -> krakenTest.setPercent(() -> 0)));
 	}
 
-	public void updateNTGains() {
-		double PPHDCP =
-				NetworkTableInstance.getDefault()
-						.getTable("Calibration")
-						.getEntry("Auto/Translation/0-P")
-						.getDouble(-1);
-		double PPHDCI =
-				NetworkTableInstance.getDefault()
-						.getTable("Calibration")
-						.getEntry("Auto/Translation/1-I")
-						.getDouble(-1);
-		double PPHDCD =
-				NetworkTableInstance.getDefault()
-						.getTable("Calibration")
-						.getEntry("Auto/Translation/2-D")
-						.getDouble(-1);
-		double PPHDCP2 =
-				NetworkTableInstance.getDefault()
-						.getTable("Calibration")
-						.getEntry("Auto/Rotation/0-P")
-						.getDouble(-1);
-		double PPHDCI2 =
-				NetworkTableInstance.getDefault()
-						.getTable("Calibration")
-						.getEntry("Auto/Rotation/1-I")
-						.getDouble(-1);
-		double PPHDCD2 =
-				NetworkTableInstance.getDefault()
-						.getTable("Calibration")
-						.getEntry("Auto/Rotation/2-D")
-						.getDouble(-1);
-
-		double HDCP =
-				NetworkTableInstance.getDefault()
-						.getTable("Calibration")
-						.getEntry("HDC/Translation/0-P")
-						.getDouble(-1);
-		double HDCI =
-				NetworkTableInstance.getDefault()
-						.getTable("Calibration")
-						.getEntry("HDC/Translation/1-I")
-						.getDouble(-1);
-		double HDCD =
-				NetworkTableInstance.getDefault()
-						.getTable("Calibration")
-						.getEntry("HDC/Translation/2-D")
-						.getDouble(-1);
-		double HDCP2 =
-				NetworkTableInstance.getDefault()
-						.getTable("Calibration")
-						.getEntry("HDC/Rotation/0-P")
-						.getDouble(-1);
-		double HDCI2 =
-				NetworkTableInstance.getDefault()
-						.getTable("Calibration")
-						.getEntry("HDC/Rotation/1-I")
-						.getDouble(-1);
-		double HDCD2 =
-				NetworkTableInstance.getDefault()
-						.getTable("Calibration")
-						.getEntry("HDC/Rotation/2-D")
-						.getDouble(-1);
-
-		if (PPHDCP == -1
-				|| PPHDCI == -1
-				|| PPHDCD == -1
-				|| PPHDCP2 == -1
-				|| PPHDCI2 == -1
-				|| PPHDCD2 == -1
-				|| HDCP == -1
-				|| HDCI == -1
-				|| HDCD == -1
-				|| HDCP2 == -1
-				|| HDCI2 == -1
-				|| HDCD2 == -1) {
-			NetworkTableInstance.getDefault()
-					.getTable("Calibration")
-					.getEntry("Auto/Translation/0-P")
-					.setDouble(AutoConstants.XY_CORRECTION_P);
-			NetworkTableInstance.getDefault()
-					.getTable("Calibration")
-					.getEntry("Auto/Translation/1-I")
-					.setDouble(AutoConstants.XY_CORRECTION_I);
-			NetworkTableInstance.getDefault()
-					.getTable("Calibration")
-					.getEntry("Auto/Translation/2-D")
-					.setDouble(AutoConstants.XY_CORRECTION_D);
-			NetworkTableInstance.getDefault()
-					.getTable("Calibration")
-					.getEntry("Auto/Rotation/0-P")
-					.setDouble(AutoConstants.ROTATION_CORRECTION_P);
-			NetworkTableInstance.getDefault()
-					.getTable("Calibration")
-					.getEntry("Auto/Rotation/1-I")
-					.setDouble(AutoConstants.ROTATION_CORRECTION_I);
-			NetworkTableInstance.getDefault()
-					.getTable("Calibration")
-					.getEntry("Auto/Rotation/2-D")
-					.setDouble(AutoConstants.ROTATION_CORRECTION_D);
-
-			NetworkTableInstance.getDefault()
-					.getTable("Calibration")
-					.getEntry("HDC/Translation/0-P")
-					.setDouble(AutoConstants.XY_CORRECTION_P);
-			NetworkTableInstance.getDefault()
-					.getTable("Calibration")
-					.getEntry("HDC/Translation/1-I")
-					.setDouble(AutoConstants.XY_CORRECTION_I);
-			NetworkTableInstance.getDefault()
-					.getTable("Calibration")
-					.getEntry("HDC/Translation/2-D")
-					.setDouble(AutoConstants.XY_CORRECTION_D);
-			NetworkTableInstance.getDefault()
-					.getTable("Calibration")
-					.getEntry("HDC/Rotation/0-P")
-					.setDouble(AutoConstants.ROTATION_CORRECTION_P);
-			NetworkTableInstance.getDefault()
-					.getTable("Calibration")
-					.getEntry("HDC/Rotation/1-I")
-					.setDouble(AutoConstants.ROTATION_CORRECTION_I);
-			NetworkTableInstance.getDefault()
-					.getTable("Calibration")
-					.getEntry("HDC/Rotation/2-D")
-					.setDouble(AutoConstants.ROTATION_CORRECTION_D);
-		} else {
-			AutoConstants.PPHDC =
-					new PPHolonomicDriveController(
-							new PIDConstants(PPHDCP, PPHDCI, PPHDCD),
-							new PIDConstants(PPHDCP2, PPHDCI2, PPHDCD2));
-
-			AutoConstants.XY_PID.setP(HDCP);
-			AutoConstants.XY_PID.setI(HDCI);
-			AutoConstants.XY_PID.setD(HDCD);
-			AutoConstants.THETA_PID.setP(HDCP2);
-			AutoConstants.THETA_PID.setI(HDCI2);
-			AutoConstants.THETA_PID.setD(HDCD2);
-		}
-	}
-
 	public Command getAutonomousCommand() {
 		return pathPlannerStorage.getSelectedAuto();
 	}
 
+	@SuppressWarnings("unused")
 	private void configureHDCBindings(PatriBoxController controller) {
 		controller
 				.button(Gamepad.Button.DPAD_LEFT, testButtonBindingLoop)
-				.onTrue(HDCTuner.controllerDecrementCommand());
+				.onTrue(hdcTuner.controllerDecrementCommand());
 
 		controller
 				.button(Gamepad.Button.DPAD_RIGHT, testButtonBindingLoop)
-				.onTrue(HDCTuner.controllerIncrementCommand());
+				.onTrue(hdcTuner.controllerIncrementCommand());
 
 		controller
 				.button(Gamepad.Button.DPAD_UP, testButtonBindingLoop)
-				.onTrue(HDCTuner.increaseCurrentConstantCommand(.1));
+				.onTrue(hdcTuner.increaseCurrentConstantCommand(.1));
 
 		controller
 				.button(Gamepad.Button.DPAD_DOWN, testButtonBindingLoop)
-				.onTrue(HDCTuner.increaseCurrentConstantCommand(-.1));
+				.onTrue(hdcTuner.increaseCurrentConstantCommand(-.1));
 
-		controller.rightBumper(testButtonBindingLoop).onTrue(HDCTuner.constantIncrementCommand());
+		controller.rightBumper(testButtonBindingLoop).onTrue(hdcTuner.constantIncrementCommand());
 
-		controller.leftBumper(testButtonBindingLoop).onTrue(HDCTuner.constantDecrementCommand());
+		controller.leftBumper(testButtonBindingLoop).onTrue(hdcTuner.constantDecrementCommand());
 
 		controller
 				.button(Gamepad.Button.FACE_DOWN, testButtonBindingLoop)
-				.onTrue(HDCTuner.logCommand());
+				.onTrue(hdcTuner.logCommand());
 
 		controller
 				.button(Gamepad.Button.FACE_LEFT, testButtonBindingLoop)
-				.onTrue(HDCTuner.multiplyPIDCommand(2));
+				.onTrue(hdcTuner.multiplyPIDCommand(2));
 
 		controller
 				.button(Gamepad.Button.FACE_RIGHT, testButtonBindingLoop)
-				.onTrue(HDCTuner.multiplyPIDCommand(.5));
+				.onTrue(hdcTuner.multiplyPIDCommand(.5));
 	}
 
 	public void onDisabled() {
 		swerve.stopDriving();
 		CommandScheduler.getInstance().schedule(pathPlannerStorage.updatePathViewerCommand());
 		pathPlannerStorage.configureAutoChooser();
-
-		// TODO: Extract this into a command file
-		CommandScheduler.getInstance()
-				.schedule(
-						Commands.run(this::updateNTGains)
-								.until(() -> Robot.gameMode != GameMode.DISABLED)
-								.ignoringDisable(true));
 	}
 
 	public void onEnabled() {
-		gameModeStart = Robot.currentTimestamp;
 		CommandScheduler.getInstance().schedule(pathPlannerStorage.updatePathViewerCommand());
+		updateEnabledData();
+	}
+
+	private static void updateEnabledData() {
+		gameModeStart = Robot.currentTimestamp;
 		freshCode = false;
 	}
 
-	private void prepareNamedCommands() {}
+	private void prepareNamedCommands() {
+		// Reserved for future use.
+	}
 }

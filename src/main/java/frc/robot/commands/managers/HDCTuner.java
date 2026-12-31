@@ -12,82 +12,97 @@ import org.wpilib.math.controller.ProfiledPIDController;
 public class HDCTuner extends SubsystemBase {
 
 	@AutoLogOutput(key = "Managers//HDCTuner/PIDControllerIndex")
-	public int PIDControllerIndex = 0;
+	public int pidControllerIndex = 0;
 
 	@AutoLogOutput(key = "Managers//HDCTuner/PIDIndex")
-	public int PIDIndex = 0;
+	public int pidIndex = 0;
 
-	public PIDController XYController = AutoConstants.HDC.getXController();
+	public PIDController xyController;
 
-	public ProfiledPIDController thetaController = AutoConstants.HDC.getThetaController();
+	public ProfiledPIDController thetaController;
 
-	public HDCTuner(PIDController XYController, ProfiledPIDController thetaController) {
-		this.XYController = XYController;
+	public HDCTuner(PIDController xyController, ProfiledPIDController thetaController) {
+		this.xyController = xyController;
 		this.thetaController = thetaController;
 	}
 
-	public void updateValues() {
+	public static void updateValues(
+			PIDController xyController, ProfiledPIDController thetaController) {
 		AutoConstants.HDC =
-				new PatrinomicDriveController(XYController, XYController, thetaController);
+				new PatrinomicDriveController(xyController, xyController, thetaController);
 	}
 
-	public void log() {
-		updateValues();
+	public void logValues() {
+		updateValues(xyController, thetaController);
 		System.out.printf(
 				"XY P: %.4f | I: %.4f | D: %.4f | Theta P: %.4f | I: %.4f | D: %.4f%n",
-				XYController.getP(),
-				XYController.getI(),
-				XYController.getD(),
+				xyController.getP(),
+				xyController.getI(),
+				xyController.getD(),
 				thetaController.getP(),
 				thetaController.getI(),
 				thetaController.getD());
 	}
 
-	public void PIDIncrement() {
-		if (PIDIndex < 3) {
-			this.PIDIndex++;
-			System.out.println(
-					"Currently editing: " + (PIDIndex == 0 ? "P" : PIDIndex == 1 ? "D" : "I"));
+	private void logPidChange() {
+		String currentlyEditing;
+		switch (pidIndex) {
+			case 0 -> currentlyEditing = "P";
+			case 1 -> currentlyEditing = "D";
+			default -> currentlyEditing = "I";
+		}
+		System.out.println("Currently editing: " + currentlyEditing);
+	}
+
+	public void pidIncrement() {
+		if (pidIndex < 3) {
+			this.pidIndex++;
+			logPidChange();
 		}
 	}
 
-	public void PIDDecrement() {
-		if (PIDIndex > 0) {
-			this.PIDIndex--;
-			System.out.println(
-					"Currently editing: " + (PIDIndex == 0 ? "P" : PIDIndex == 1 ? "D" : "I"));
+	public void pidDecrement() {
+		if (pidIndex > 0) {
+			this.pidIndex--;
+			logPidChange();
 		}
+	}
+
+	private void logControllerChange() {
+		System.out.println("Currently editing: " + (pidControllerIndex == 0 ? "XY" : "Theta"));
 	}
 
 	public void controllerIncrement() {
-		if (PIDControllerIndex < 1) {
-			this.PIDControllerIndex++;
-			System.out.println("Currently editing: " + (PIDControllerIndex == 0 ? "XY" : "Theta"));
+		if (pidControllerIndex < 1) {
+			this.pidControllerIndex++;
+			logControllerChange();
 		}
 	}
 
 	public void controllerDecrement() {
-		if (PIDControllerIndex > 0) {
-			this.PIDControllerIndex--;
-			System.out.println("Currently editing: " + (PIDControllerIndex == 0 ? "XY" : "Theta"));
+		if (pidControllerIndex > 0) {
+			this.pidControllerIndex--;
+			logControllerChange();
 		}
 	}
 
 	public void increasePID(double value) {
-		if (PIDControllerIndex == 0) {
-			switch (this.PIDIndex) {
+		if (pidControllerIndex == 0) {
+			switch (this.pidIndex) {
 				case 0:
-					XYController.setP(XYController.getP() + value);
+					xyController.setP(xyController.getP() + value);
 					break;
 				case 1:
-					XYController.setD(XYController.getD() + value * 0.1);
+					xyController.setD(xyController.getD() + value * 0.1);
 					break;
 				case 2:
-					XYController.setI(XYController.getI() + value);
+					xyController.setI(xyController.getI() + value);
+					break;
+				default:
 					break;
 			}
 		} else {
-			switch (this.PIDIndex) {
+			switch (this.pidIndex) {
 				case 0:
 					thetaController.setP(thetaController.getP() + value);
 					break;
@@ -97,26 +112,28 @@ public class HDCTuner extends SubsystemBase {
 				case 2:
 					thetaController.setI(thetaController.getI() + value);
 					break;
+				default:
+					break;
 			}
 		}
-		log();
+		logValues();
 	}
 
 	public void multiplyPID(double value) {
-		if (PIDControllerIndex == 0) {
-			switch (this.PIDIndex) {
+		if (pidControllerIndex == 0) {
+			switch (this.pidIndex) {
 				case 0:
-					XYController.setP(XYController.getP() * value);
+					xyController.setP(xyController.getP() * value);
 					break;
 				case 1:
-					XYController.setD(XYController.getD() * value);
+					xyController.setD(xyController.getD() * value);
 					break;
 				case 2:
-					XYController.setI(XYController.getI() * value);
+					xyController.setI(xyController.getI() * value);
 					break;
 			}
 		} else {
-			switch (this.PIDIndex) {
+			switch (this.pidIndex) {
 				case 0:
 					thetaController.setP(thetaController.getP() * value);
 					break;
@@ -128,52 +145,38 @@ public class HDCTuner extends SubsystemBase {
 					break;
 			}
 		}
-		log();
+		logValues();
 	}
 
 	public Command logCommand() {
-		return Commands.runOnce(this::log);
+		return Commands.runOnce(this::logValues);
 	}
 
 	public Command multiplyPIDCommand(double d) {
-		return Commands.runOnce(() -> {
-			this.multiplyPID(d);
-		});
+		return Commands.runOnce(() -> this.multiplyPID(d));
 	}
 
 	public Command constantIncrementCommand() {
-		return Commands.runOnce(() -> {
-			PIDIncrement();
-		});
+		return Commands.runOnce(this::pidIncrement);
 	}
 
 	public Command constantDecrementCommand() {
-		return Commands.runOnce(() -> {
-			PIDDecrement();
-		});
+		return Commands.runOnce(this::pidDecrement);
 	}
 
 	public Command controllerIncrementCommand() {
-		return Commands.runOnce(() -> {
-			controllerIncrement();
-		});
+		return Commands.runOnce(this::controllerIncrement);
 	}
 
 	public Command controllerDecrementCommand() {
-		return Commands.runOnce(() -> {
-			controllerDecrement();
-		});
+		return Commands.runOnce(this::controllerDecrement);
 	}
 
 	public Command increaseCurrentConstantCommand(double value) {
-		return Commands.runOnce(() -> {
-			this.increasePID(value);
-		});
+		return Commands.runOnce(() -> this.increasePID(value));
 	}
 
 	public Command decreaseCurrentConstantCommand(double value) {
-		return Commands.runOnce(() -> {
-			this.increasePID(-value);
-		});
+		return Commands.runOnce(() -> this.increasePID(-value));
 	}
 }

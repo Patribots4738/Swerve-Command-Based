@@ -5,7 +5,7 @@ import org.wpilib.math.geometry.Rotation2d;
 
 public class Gyro {
 
-	private GyroIO io;
+	private final GyroIO io;
 	private final GyroIOInputsAutoLogged inputs = new GyroIOInputsAutoLogged();
 
 	public Gyro(GyroIO io) {
@@ -39,10 +39,10 @@ public class Gyro {
 	}
 
 	public double getPitchVelocity() {
-		return inputs.yawVelocityRadsPerSec;
+		return inputs.pitchVelocityRadsPerSec;
 	}
 
 	public double getRollVelocity() {
-		return inputs.yawVelocityRadsPerSec;
+		return inputs.rollVelocityRadsPerSec;
 	}
 }

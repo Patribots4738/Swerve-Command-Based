@@ -27,9 +27,7 @@ public class FeedForwardCharacterization extends Command {
 
 	private final Timer timer = new Timer();
 
-	/**
-	 * Creates a new FeedForwardCharacterization command.
-	 */
+	/** Creates a new FeedForwardCharacterization command. */
 	public FeedForwardCharacterization(
 			Subsystem subsystem, DoubleConsumer inputConsumer, DoubleSupplier velocitySupplier) {
 		addRequirements(subsystem);

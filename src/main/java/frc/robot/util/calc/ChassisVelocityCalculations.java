@@ -5,6 +5,11 @@ import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.kinematics.ChassisVelocities;
 
 public class ChassisVelocityCalculations {
+
+	private ChassisVelocityCalculations() {
+		// Prevent instantiation
+	}
+
 	public static ChassisVelocities fromFieldRelativeSpeeds(
 			double vxMetersPerSecond,
 			double vyMetersPerSecond,

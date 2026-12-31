@@ -46,7 +46,7 @@ public class Pigeon2Custom extends Pigeon2 {
 	/**
 	 * Represents a custom Pigeon2 object with additional functionality.
 	 *
-	 * @param id     The ID of the Pigeon2 object.
+	 * @param id The ID of the Pigeon2 object.
 	 * @param canBus The CAN bus address of the Pigeon2 object.
 	 */
 	public Pigeon2Custom(int id, CANBus canBus) {
@@ -69,7 +69,7 @@ public class Pigeon2Custom extends Pigeon2 {
 	 * Applies a parameter to the Pigeon2Custom device.
 	 *
 	 * @param configApplication a supplier that provides the configuration application
-	 * @param configName        the name of the configuration
+	 * @param configName the name of the configuration
 	 * @return the status code indicating the result of applying the parameter
 	 */
 	public StatusCode applyParameter(
@@ -89,7 +89,7 @@ public class Pigeon2Custom extends Pigeon2 {
 	 * Applies a parameter to the device configuration without checking the parameter.
 	 *
 	 * @param configApplication the supplier that applies the configuration parameter
-	 * @param configName        the name of the configuration parameter
+	 * @param configName the name of the configuration parameter
 	 * @return the status code indicating the success or failure of the configuration application
 	 */
 	public StatusCode applyParameter(Supplier<StatusCode> configApplication, String configName) {
@@ -101,7 +101,7 @@ public class Pigeon2Custom extends Pigeon2 {
 	 * device.
 	 *
 	 * @param frequency The signal frequency to be applied.
-	 * @param signals   The status signals to which the frequency should be applied.
+	 * @param signals The status signals to which the frequency should be applied.
 	 * @return The status code indicating the success or failure of applying the signal frequency.
 	 */
 	public StatusCode applySignalFrequency(double frequency, BaseStatusSignal... signals) {
@@ -127,29 +127,30 @@ public class Pigeon2Custom extends Pigeon2 {
 	public boolean setTelemetryPreference(TelemetryPreference newPreference) {
 		telemetryPreference = newPreference;
 
-		return switch (telemetryPreference) {
-			case YAW_ONLY -> applySignalFrequency(
-					PigeonConstants.PIGEON_FAST_UPDATE_FREQ_HZ,
-					yawSignal,
-					yawVelocitySignal)
-					.isOK()
+		if (telemetryPreference == TelemetryPreference.YAW_ONLY) {
+			return applySignalFrequency(
+									PigeonConstants.PIGEON_FAST_UPDATE_FREQ_HZ,
+									yawSignal,
+									yawVelocitySignal)
+							.isOK()
 					&& applySignalFrequency(
-					0,
-					pitchSignal,
-					pitchVelocitySignal,
-					rollSignal,
-					rollVelocitySignal)
+									0,
+									pitchSignal,
+									pitchVelocitySignal,
+									rollSignal,
+									rollVelocitySignal)
+							.isOK();
+		} else {
+			return applySignalFrequency(
+							PigeonConstants.PIGEON_FAST_UPDATE_FREQ_HZ,
+							yawSignal,
+							yawVelocitySignal,
+							pitchSignal,
+							pitchVelocitySignal,
+							rollSignal,
+							rollVelocitySignal)
 					.isOK();
-			default -> applySignalFrequency(
-					PigeonConstants.PIGEON_FAST_UPDATE_FREQ_HZ,
-					yawSignal,
-					yawVelocitySignal,
-					pitchSignal,
-					pitchVelocitySignal,
-					rollSignal,
-					rollVelocitySignal)
-					.isOK();
-		};
+		}
 	}
 
 	public double getYawDegrees() {
@@ -218,15 +219,15 @@ public class Pigeon2Custom extends Pigeon2 {
 	 * @return The status code indicating the success or failure of the signal refresh.
 	 */
 	public StatusCode refreshSignals() {
-		return switch (telemetryPreference) {
-			case YAW_ONLY -> BaseStatusSignal.refreshAll(yawSignal, yawVelocitySignal);
-			default -> BaseStatusSignal.refreshAll(
-					yawSignal,
-					pitchSignal,
-					rollSignal,
-					yawVelocitySignal,
-					pitchVelocitySignal,
-					rollVelocitySignal);
-		};
+		if (telemetryPreference == TelemetryPreference.YAW_ONLY) {
+			return BaseStatusSignal.refreshAll(yawSignal, yawVelocitySignal);
+		}
+		return BaseStatusSignal.refreshAll(
+				yawSignal,
+				pitchSignal,
+				rollSignal,
+				yawVelocitySignal,
+				pitchVelocitySignal,
+				rollVelocitySignal);
 	}
 }

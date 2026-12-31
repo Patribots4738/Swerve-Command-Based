@@ -6,82 +6,25 @@ package frc.robot.util.custom;
  */
 public class GainConstants {
 
-	// Generic
 	private double P;
 	private double I;
 	private double D;
-
-	// Spark
-	private double FF;
-	private double iZone;
-	private double minOutput;
-	private double maxOutput;
-
-	// Talon
 	private double S;
 	private double V;
 	private double G;
 
-	// Generic
 	public GainConstants() {
-		this(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+		this(0, 0, 0, 0, 0, 0);
 	}
 
-	// Generic
 	public GainConstants(double P, double I, double D) {
-		this(P, I, D, 0);
+		this(P, I, D, 0, 0, 0);
 	}
 
-	// Spark
-	public GainConstants(double P, double I, double D, double FF) {
-		this(P, I, D, FF, -1, 1, true);
-	}
-
-	// Spark
-	public GainConstants(double P, double I, double D, double minOutput, double maxOutput) {
-		this(P, I, D, 0, minOutput, maxOutput, true);
-	}
-
-	// Talon
 	public GainConstants(double P, double I, double D, double S, double V, double G) {
-		this(P, I, D, S, V, G, false);
-	}
-
-	// Generic
-	public GainConstants(
-			double P, double I, double D, double val0, double val1, double val2, boolean isSpark) {
-		this(
-				P,
-				I,
-				D,
-				isSpark ? val0 : 0,
-				Double.POSITIVE_INFINITY,
-				isSpark ? val1 : 0,
-				val2,
-				isSpark ? 0 : val0,
-				isSpark ? 0 : val1,
-				isSpark ? 0 : val2);
-	}
-
-	// Generic
-	public GainConstants(
-			double P,
-			double I,
-			double D,
-			double FF,
-			double iZone,
-			double minOutput,
-			double maxOutput,
-			double S,
-			double V,
-			double G) {
 		this.P = P;
 		this.I = I;
 		this.D = D;
-		this.FF = FF;
-		this.iZone = iZone;
-		this.minOutput = minOutput;
-		this.maxOutput = maxOutput;
 		this.S = S;
 		this.V = V;
 		this.G = G;
@@ -97,22 +40,6 @@ public class GainConstants {
 
 	public double getD() {
 		return D;
-	}
-
-	public double getFF() {
-		return FF;
-	}
-
-	public double getIZone() {
-		return iZone;
-	}
-
-	public double getMinOutput() {
-		return minOutput;
-	}
-
-	public double getMaxOutput() {
-		return maxOutput;
 	}
 
 	public double getS() {

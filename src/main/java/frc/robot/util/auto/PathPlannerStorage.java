@@ -2,7 +2,6 @@ package frc.robot.util.auto;
 
 import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.commands.PathPlannerAuto;
-import com.pathplanner.lib.path.PathConstraints;
 import com.pathplanner.lib.path.PathPlannerPath;
 import frc.robot.Robot;
 import frc.robot.Robot.GameMode;
@@ -17,6 +16,9 @@ import org.wpilib.math.geometry.Pose2d;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
@@ -28,54 +30,48 @@ public class PathPlannerStorage {
 
 	private final LoggedNetworkChooser<Command> autoChooser;
 
-	public static final ArrayList<Pose2d> AUTO_STARTING_POSITIONS = new ArrayList<Pose2d>();
+	private static final Map<String, List<PathPlannerPath>> AUTO_PATHS = new HashMap<>();
 
-	public static final PathConstraints PATH_CONSTRAINTS =
-			new PathConstraints(
-					AutoConstants.MAX_SPEED_METERS_PER_SECOND,
-					AutoConstants.MAX_ACCELERATION_METERS_PER_SECOND_SQUARED,
-					AutoConstants.MAX_ANGULAR_SPEED_RADIANS_PER_SECOND,
-					AutoConstants.MAX_ANGULAR_SPEED_RADIANS_PER_SECOND_SQUARED);
-
-	public static final HashMap<String, List<PathPlannerPath>> AUTO_PATHS =
-			new HashMap<String, List<PathPlannerPath>>();
-
-	/**
-	 * Creates a new AutoPathStorage object.
-	 */
+	/** Creates a new AutoPathStorage object. */
 	public PathPlannerStorage() {
 		autoChooser = new LoggedNetworkChooser<>("Auto Routine");
 	}
 
 	public void configureAutoChooser() {
-		/**
-		 * Warning
-		 *
-		 * <p>AutoBuilder::buildAutoChooser will load all autos in the deploy directory. Since the
-		 * deploy process does not automatically clear the deploy directory, old auto files that
-		 * have since been deleted from the project could remain on the RIO, therefore being added
-		 * to the auto chooser.
-		 *
-		 * <p>To remove old options, the deploy directory will need to be cleared manually via SSH,
-		 * WinSCP, re-imaging the RIO, etc.
-		 */
+		// Warning
+		//
+		// AutoBuilder::buildAutoChooser will load all autos in the `deploy` directory. Since the
+		// `deploy`
+		// process does not automatically clear the `deploy` directory, old auto files
+		// that have since been deleted from the project could remain on the RIO,
+		// therefore being added to the auto chooser.
+		//
+		// To remove old options, the `deploy` directory will need to be cleared manually
+		// via SSH, WinSCP, re-imaging the RIO, etc.
 
 		// Good news!
 		// This auto caches our paths so we don't need to manually load them
 
 		for (String autoName : AutoConstants.AUTO_NAMES) {
 			System.out.println("Configuring " + autoName);
-			// Load the auto and add it to the auto chooser
 			Command auto = AutoBuilder.buildAuto(autoName);
-			autoChooser.add(autoName, auto);
+
+			if (Objects.equals(AutoConstants.AUTO_NAMES[0], autoName)) {
+				autoChooser.addDefault(autoName, auto);
+			} else {
+				autoChooser.add(autoName, auto);
+			}
+
+			// Load the auto and add it to the auto chooser
 			// Load the auto and add it to the list of paths
 			// for trajectory visualization
 			List<PathPlannerPath> paths;
 			try {
 				paths = PathPlannerAuto.getPathGroupFromAutoFile(autoName);
-				Pose2d startingPosition = paths.get(0).getStartingHolonomicPose().get();
-				PathPlannerStorage.AUTO_STARTING_POSITIONS.add(startingPosition);
-				PathPlannerStorage.AUTO_PATHS.put(autoName, paths);
+				Optional<Pose2d> optionalStartPos = paths.getFirst().getStartingHolonomicPose();
+				if (optionalStartPos.isPresent()) {
+					PathPlannerStorage.AUTO_PATHS.put(autoName, paths);
+				}
 			} catch (Exception e) {
 				e.printStackTrace();
 			}
@@ -104,21 +100,27 @@ public class PathPlannerStorage {
 	public Command updatePathViewerCommand() {
 		return Commands.either(
 						Commands.runOnce(() -> {
+							List<Pose2d> autoPoses = getAutoPoses(getSelectedAutoName());
 							RobotContainer.field2d
 									.getObject("path")
 									.setPoses(getAutoPoses(getSelectedAutoName()));
+							if (!autoPoses.isEmpty())
+								updateContainerStartingPose(autoPoses.getFirst());
 						}),
-						Commands.runOnce(() -> {
-							RobotContainer.field2d.getObject("path").setPoses(new ArrayList<>());
-						}),
+						Commands.runOnce(() ->
+								RobotContainer.field2d
+										.getObject("path")
+										.setPoses(new ArrayList<>())),
 						() -> Robot.gameMode == GameMode.DISABLED)
 				.ignoringDisable(true);
 	}
 
+	private static void updateContainerStartingPose(Pose2d startingPose) {
+		RobotContainer.autoStartingPose = startingPose;
+	}
+
 	private Consumer<Command> getUpdatePathViewerCommand() {
-		return string -> {
-			CommandScheduler.getInstance().schedule(updatePathViewerCommand());
-		};
+		return _ -> CommandScheduler.getInstance().schedule(updatePathViewerCommand());
 	}
 
 	public List<Pose2d> getAutoPoses(String name) {

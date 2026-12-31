@@ -37,7 +37,7 @@ public class CANCoderCustom extends CANcoder {
 	/**
 	 * Represents a custom CANCoder with additional functionality. Extends the base CANCoder class.
 	 *
-	 * @param id     The unique identifier for the CANCoder.
+	 * @param id The unique identifier for the CANCoder.
 	 * @param canBus The CAN bus to which the CANCoder is connected.
 	 */
 	public CANCoderCustom(int id, CANBus canBus) {
@@ -109,7 +109,7 @@ public class CANCoderCustom extends CANcoder {
 	 * Applies a parameter to the CANCoder device and returns the status code.
 	 *
 	 * @param configApplication the supplier function that applies the parameter configuration
-	 * @param name              the name of the parameter
+	 * @param name the name of the parameter
 	 * @return the status code indicating the result of applying the parameter
 	 */
 	public StatusCode applyParameter(
@@ -125,7 +125,7 @@ public class CANCoderCustom extends CANcoder {
 	 * Applies a parameter to the device configuration without checking the parameter.
 	 *
 	 * @param configApplication the supplier that applies the configuration parameter
-	 * @param configName        the name of the configuration parameter
+	 * @param configName the name of the configuration parameter
 	 * @return the status code indicating the success or failure of the configuration application
 	 */
 	public StatusCode applyParameter(Supplier<StatusCode> configApplication, String configName) {
@@ -136,7 +136,7 @@ public class CANCoderCustom extends CANcoder {
 	 * Applies the specified signal frequency to the CANCoder device for the given status signals.
 	 *
 	 * @param frequency The signal frequency to be applied.
-	 * @param signals   The status signals to apply the frequency to.
+	 * @param signals The status signals to apply the frequency to.
 	 * @return The status code indicating the success or failure of applying the signal frequency.
 	 */
 	public StatusCode applySignalFrequency(double frequency, BaseStatusSignal... signals) {
@@ -147,7 +147,7 @@ public class CANCoderCustom extends CANcoder {
 	 * Configures the magnet sensor of the CANCoderCustom.
 	 *
 	 * @param inverted true if the sensor direction is inverted, false otherwise
-	 * @param offset   the magnet offset value
+	 * @param offset the magnet offset value
 	 * @return the status code indicating the success or failure of the configuration
 	 */
 	public StatusCode configureMagnetSensor(boolean inverted, double offset) {

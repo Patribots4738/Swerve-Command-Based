@@ -1,6 +1,5 @@
 package frc.robot.commands.drive;
 
-import frc.robot.commands.managers.HDCTuner;
 import frc.robot.subsystems.drive.Swerve;
 import frc.robot.util.Constants.AutoConstants;
 import frc.robot.util.Constants.DriveConstants;
@@ -13,8 +12,6 @@ import org.wpilib.math.kinematics.ChassisVelocities;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
-
-// import org.wpilib.driverstation.DriverStation.Alliance;
 
 public class DriveHDC extends Command {
 
@@ -32,9 +29,7 @@ public class DriveHDC extends Command {
 			DoubleSupplier xSupplier,
 			DoubleSupplier ySupplier,
 			DoubleSupplier rotationsSupplier,
-			BooleanSupplier fieldRelativeSupplier,
-			BooleanSupplier shouldMirror,
-			HDCTuner HDCCalibration) {
+			BooleanSupplier shouldMirror) {
 
 		this.swerve = swerve;
 
@@ -48,10 +43,7 @@ public class DriveHDC extends Command {
 	}
 
 	public DriveHDC(
-			Swerve swerve,
-			Supplier<ChassisVelocities> speeds,
-			BooleanSupplier fieldRelativeSupplier,
-			BooleanSupplier shouldMirror) {
+			Swerve swerve, Supplier<ChassisVelocities> speeds, BooleanSupplier shouldMirror) {
 
 		this.swerve = swerve;
 
@@ -88,15 +80,15 @@ public class DriveHDC extends Command {
 		desiredPose =
 				desiredPose.plus(
 						new Twist2d(
-								desiredSpeeds.vx
-										* DriveConstants.MAX_SPEED_METERS_PER_SECOND
-										* .02,
-								desiredSpeeds.vy
-										* DriveConstants.MAX_SPEED_METERS_PER_SECOND
-										* .02,
-								desiredSpeeds.omega
-										* DriveConstants.MAX_SPEED_METERS_PER_SECOND
-										* .015)
+										desiredSpeeds.vx
+												* DriveConstants.MAX_SPEED_METERS_PER_SECOND
+												* .02,
+										desiredSpeeds.vy
+												* DriveConstants.MAX_SPEED_METERS_PER_SECOND
+												* .02,
+										desiredSpeeds.omega
+												* DriveConstants.MAX_SPEED_METERS_PER_SECOND
+												* .015)
 								.exp());
 
 		swerve.drive(

@@ -24,9 +24,12 @@ public class ModuleIOKraken implements ModuleIO {
 	 */
 	public ModuleIOKraken(
 			int drivingCANId, int turningCANId, int canCoderId, double absoluteEncoderOffset) {
-		// TODO: CHANGE USETORQUECONTROL TO TRUE ONCE WE HAVE PHOENIX PRO
-		driveMotor = new Kraken(drivingCANId, CANConstants.DRIVEBASE_BUS, true, false);
-		turnMotor = new Kraken(turningCANId, CANConstants.DRIVEBASE_BUS, true, false);
+		driveMotor =
+				new Kraken(
+						drivingCANId, Kraken.MotorType.X60, CANConstants.DRIVEBASE_BUS, true, true);
+		turnMotor =
+				new Kraken(
+						turningCANId, Kraken.MotorType.X44, CANConstants.DRIVEBASE_BUS, true, true);
 		turnEncoder = new CANCoderCustom(canCoderId, CANConstants.DRIVEBASE_BUS);
 		resetDriveEncoder();
 		configEncoder(absoluteEncoderOffset);
@@ -104,7 +107,7 @@ public class ModuleIOKraken implements ModuleIO {
 
 		// Call refreshALl() to refresh all status signals, and check in on him :)
 		inputs.driverMotorConnected = driveMotor.refreshSignals().isOK();
-		// 800 m is roughly the value at which the talonfx position "flips", leading to odometry
+		// 800 m is roughly the value at which the TalonFX position "flips", leading to odometry
 		// bugs
 		inputs.drivePositionFlipped =
 				(inputs.drivePositionMeters > 800 && driveMotor.getPositionAsDouble() < -800);
@@ -167,7 +170,7 @@ public class ModuleIOKraken implements ModuleIO {
 
 	@Override
 	public void runTurnCharacterization(double input) {
-		turnMotor.setVoltageOutput(input);
+		turnMotor.setTorqueCurrentOutput(input);
 	}
 
 	@Override

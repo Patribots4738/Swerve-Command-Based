@@ -1,7 +1,5 @@
 package frc.robot;
 
-import frc.robot.util.Constants.AutoConstants;
-import frc.robot.util.Constants.DriveConstants;
 import frc.robot.util.Constants.KrakenMotorConstants;
 import frc.robot.util.Constants.LoggingConstants;
 import frc.robot.util.hardware.phoenix.Kraken;
@@ -27,10 +25,11 @@ import java.util.Optional;
  */
 public class Robot extends LoggedRobot {
 
-	private static Optional<Alliance> alliance = Optional.empty();
+	private static Alliance alliance;
+	private boolean isFirstPrint = true;
 	public static GameMode gameMode = GameMode.DISABLED;
 
-	public static enum GameMode {
+	public enum GameMode {
 		DISABLED,
 		AUTONOMOUS,
 		TELEOP,
@@ -59,13 +58,15 @@ public class Robot extends LoggedRobot {
 				break;
 			case REPLAY:
 				String logPath =
-						LogFileUtil.findReplayLog(); // Pull the replay log from AdvantageScope (or
+						LogFileUtil
+								.findReplayLog(); // Pull the replay logValues from AdvantageScope
+				// (or
 				// prompt the user)
-				Logger.setReplaySource(new WPILOGReader(logPath)); // Read replay log
+				Logger.setReplaySource(new WPILOGReader(logPath)); // Read replay logValues
 				Logger.addDataReceiver(
 						new WPILOGWriter(
 								LogFileUtil.addPathSuffix(
-										logPath, "_sim"))); // Save outputs to a new log
+										logPath, "_sim"))); // Save outputs to a new logValues
 				break;
 			case SIM:
 				Logger.addDataReceiver(new NT4Publisher()); // Publish data to NetworkTables
@@ -91,15 +92,16 @@ public class Robot extends LoggedRobot {
 	 */
 	@Override
 	public void robotPeriodic() {
-		Robot.previousTimestamp = Robot.currentTimestamp;
-		Robot.currentTimestamp = Timer.getTimestamp();
+		updatePreviousTimestamp();
+		updateCurrentTimestamp();
 		CommandScheduler.getInstance().run();
 	}
 
 	@Override
 	public void disabledInit() {
-		Robot.gameMode = GameMode.DISABLED;
+		setGameMode(GameMode.DISABLED);
 		robotContainer.onDisabled();
+		isFirstPrint = true;
 	}
 
 	@Override
@@ -107,28 +109,26 @@ public class Robot extends LoggedRobot {
 		// Now while this may not necessarily be a constant...
 		// it needs to be updated.
 		DriverStationBackend.refreshData();
-		Robot.alliance = DriverStationBackend.getAlliance();
+		refreshAlliance(isFirstPrint);
+		isFirstPrint = false;
 	}
 
 	@Override
 	public void disabledExit() {
-		// Shut off NetworkTables broadcasting for most logging calls
-		// if we are at competition
-		RobotContainer.gameModeStart = currentTimestamp;
-		// Monologue.setFileOnly(DriverStation.isFMSAttached());
+		setGameModeStartTimestamp();
 	}
 
 	@Override
 	public void autonomousInit() {
-		DriveConstants.MAX_SPEED_METERS_PER_SECOND = AutoConstants.MAX_SPEED_METERS_PER_SECOND;
-		Robot.gameMode = GameMode.AUTONOMOUS;
+		setGameMode(GameMode.AUTONOMOUS);
 		robotContainer.onEnabled();
-		// We only need to update alliance becuase
+		// We only need to update alliance because
 		// sim GUI starts the bot in a "disconnected"
 		// state which won't update the alliance before
 		// we enable...
 		DriverStationBackend.refreshData();
-		Robot.alliance = DriverStationBackend.getAlliance();
+		refreshAlliance(isFirstPrint);
+		isFirstPrint = false;
 
 		autonomousCommand = robotContainer.getAutonomousCommand();
 
@@ -138,7 +138,9 @@ public class Robot extends LoggedRobot {
 	}
 
 	@Override
-	public void autonomousPeriodic() {}
+	public void autonomousPeriodic() {
+		// We have nothing to run in this.
+	}
 
 	@Override
 	public void autonomousExit() {
@@ -153,23 +155,27 @@ public class Robot extends LoggedRobot {
 
 	@Override
 	public void teleopInit() {
-		Robot.gameMode = GameMode.TELEOP;
+		setGameMode(GameMode.TELEOP);
 		robotContainer.onEnabled();
 	}
 
 	@Override
-	public void teleopPeriodic() {}
+	public void teleopPeriodic() {
+		// We have nothing to run in this.
+	}
 
 	@Override
 	public void utilityInit() {
 		// Cancels all running commands at the start of test mode.
-		Robot.gameMode = GameMode.TEST;
+		setGameMode(GameMode.TEST);
 		CommandScheduler.getInstance().cancelAll();
 		robotContainer.onEnabled();
 	}
 
 	@Override
-	public void utilityPeriodic() {}
+	public void utilityPeriodic() {
+		// We have nothing to run in this.
+	}
 
 	@Override
 	public void utilityExit() {
@@ -180,18 +186,44 @@ public class Robot extends LoggedRobot {
 
 	@Override
 	public void simulationPeriodic() {
-		Robot.alliance = DriverStationBackend.getAlliance();
+		refreshAlliance(isFirstPrint);
+		isFirstPrint = false;
 
 		for (Kraken kraken : KrakenMotorConstants.KRAKEN_MOTOR_MAP.values()) {
 			kraken.tick();
 		}
 	}
 
+	private static void updatePreviousTimestamp() {
+		Robot.previousTimestamp = Robot.currentTimestamp;
+	}
+
+	private static void updateCurrentTimestamp() {
+		Robot.currentTimestamp = Timer.getTimestamp();
+	}
+
+	private static void setGameModeStartTimestamp() {
+		RobotContainer.gameModeStart = Robot.currentTimestamp;
+	}
+
+	private static void setGameMode(GameMode gameMode) {
+		Robot.gameMode = gameMode;
+	}
+
+	private static void refreshAlliance(boolean isFirstPrint) {
+		Optional<Alliance> optionalAlliance = DriverStationBackend.getAlliance();
+		optionalAlliance.ifPresent(value -> Robot.alliance = value);
+
+		if (isFirstPrint && optionalAlliance.isEmpty()) {
+			System.err.println("Alliance from DriverStationBackend is invalid!");
+		}
+	}
+
 	public static boolean isRedAlliance() {
-		return alliance.equals(Optional.of(Alliance.RED));
+		return Robot.alliance == Alliance.RED;
 	}
 
 	public static boolean isBlueAlliance() {
-		return alliance.equals(Optional.of(Alliance.BLUE));
+		return Robot.alliance == Alliance.BLUE;
 	}
 }

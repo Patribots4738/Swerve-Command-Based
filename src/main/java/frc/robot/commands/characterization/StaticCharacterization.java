@@ -15,8 +15,8 @@ import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
 
 public class StaticCharacterization extends Command {
-	private static final double currentRampFactor = 1.0;
-	private static final double minVelocity = 0.1;
+	private static final double CURRENT_RAMP_FACTOR = 1.0;
+	private static final double MIN_VELOCITY = 0.1;
 
 	private final DoubleConsumer inputConsumer;
 	private final DoubleSupplier velocitySupplier;
@@ -39,14 +39,14 @@ public class StaticCharacterization extends Command {
 
 	@Override
 	public void execute() {
-		currentInput = timer.get() * currentRampFactor;
+		currentInput = timer.get() * CURRENT_RAMP_FACTOR;
 		System.err.println(currentInput);
 		inputConsumer.accept(currentInput);
 	}
 
 	@Override
 	public boolean isFinished() {
-		return velocitySupplier.getAsDouble() >= minVelocity;
+		return velocitySupplier.getAsDouble() >= MIN_VELOCITY;
 	}
 
 	@Override

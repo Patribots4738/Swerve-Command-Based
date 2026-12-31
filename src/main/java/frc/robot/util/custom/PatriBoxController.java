@@ -2,15 +2,16 @@ package frc.robot.util.custom;
 
 import frc.robot.Robot;
 import frc.robot.Robot.GameMode;
-import frc.robot.util.calc.OICalc;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.button.CommandGamepad;
-import org.wpilib.driverstation.GenericHID.RumbleType;
+import org.wpilib.driverstation.GenericHID;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.util.MathUtil;
 
 import java.util.function.DoubleSupplier;
+
+import static frc.robot.util.calc.OICalc.toCircle;
 
 public class PatriBoxController extends CommandGamepad {
 
@@ -60,12 +61,6 @@ public class PatriBoxController extends CommandGamepad {
 				MathUtil.applyDeadband(-super.getRightY(), deadband));
 	}
 
-	// All calculations can be referenced here
-	// https://www.desmos.com/calculator/e07raajzh5
-	private Translation2d toCircle(double x, double y) {
-		return OICalc.toCircle(x, y);
-	}
-
 	public Command setRumble(DoubleSupplier rumble) {
 		return Commands.runOnce(() -> setRumble(rumble.getAsDouble()));
 	}
@@ -78,11 +73,15 @@ public class PatriBoxController extends CommandGamepad {
 
 	public void setRumble(double rumble) {
 		if (Robot.gameMode == GameMode.TELEOP) {
-			this.getHID().setRumble(RumbleType.LEFT_RUMBLE, rumble);
-			this.getHID().setRumble(RumbleType.RIGHT_RUMBLE, rumble);
+			this.getHID().setRumble(GenericHID.RumbleType.LEFT_TRIGGER_RUMBLE, rumble);
+			this.getHID().setRumble(GenericHID.RumbleType.RIGHT_TRIGGER_RUMBLE, rumble);
+			this.getHID().setRumble(GenericHID.RumbleType.LEFT_RUMBLE, rumble);
+			this.getHID().setRumble(GenericHID.RumbleType.RIGHT_RUMBLE, rumble);
 		} else if (Robot.gameMode == GameMode.DISABLED) {
-			this.getHID().setRumble(RumbleType.LEFT_RUMBLE, 0);
-			this.getHID().setRumble(RumbleType.RIGHT_RUMBLE, 0);
+			this.getHID().setRumble(GenericHID.RumbleType.LEFT_TRIGGER_RUMBLE, 0);
+			this.getHID().setRumble(GenericHID.RumbleType.RIGHT_TRIGGER_RUMBLE, 0);
+			this.getHID().setRumble(GenericHID.RumbleType.LEFT_RUMBLE, 0);
+			this.getHID().setRumble(GenericHID.RumbleType.RIGHT_RUMBLE, 0);
 		}
 	}
 }

@@ -32,8 +32,8 @@ import Jama.QRDecomposition;
 public class PolynomialRegression implements Comparable<PolynomialRegression> {
 	private final String variableName; // name of the predictor variable
 	private int degree; // degree of the polynomial regression
-	private Matrix beta; // the polynomial regression coefficients
-	private double sse; // sum of squares due to error
+	private final Matrix beta; // the polynomial regression coefficients
+	private final double sse; // sum of squares due to error
 	private double sst; // total sum of squares
 
 	/**
@@ -169,12 +169,14 @@ public class PolynomialRegression implements Comparable<PolynomialRegression> {
 
 		// create remaining terms
 		while (j >= 0) {
-			if (j == 0) s.append(String.format("%.10f ", beta(j)));
-			else if (j == 1) s.append(String.format("%.10f %s + ", beta(j), variableName));
-			else s.append(String.format("%.10f %s^%d + ", beta(j), variableName, j));
+			switch (j) {
+				case 0 -> s.append(String.format("%.10f ", beta(j)));
+				case 1 -> s.append(String.format("%.10f %s + ", beta(j), variableName));
+				default -> s.append(String.format("%.10f %s^%d + ", beta(j), variableName, j));
+			}
 			j--;
 		}
-		s = s.append("  (R^2 = " + String.format("%.3f", R2()) + ")");
+		s.append("  (R^2 = ").append(String.format("%.3f", R2())).append(")");
 
 		// replace "+ -2n" with "- 2n"
 		return s.toString().replace("+ -", "- ");
@@ -182,27 +184,24 @@ public class PolynomialRegression implements Comparable<PolynomialRegression> {
 
 	/** Compare lexicographically. */
 	public int compareTo(PolynomialRegression that) {
-		double EPSILON = 1E-5;
+		double epsilon = 1E-5;
 		int maxDegree = Math.max(this.degree(), that.degree());
 		for (int j = maxDegree; j >= 0; j--) {
 			double term1 = 0.0;
 			double term2 = 0.0;
 			if (this.degree() >= j) term1 = this.beta(j);
 			if (that.degree() >= j) term2 = that.beta(j);
-			if (Math.abs(term1) < EPSILON) term1 = 0.0;
-			if (Math.abs(term2) < EPSILON) term2 = 0.0;
-			if (term1 < term2) return -1;
-			else if (term1 > term2) return +1;
+			if (Double.compare(Math.abs(term1), epsilon) < 0) term1 = 0.0;
+			if (Double.compare(Math.abs(term2), epsilon) < 0) term2 = 0.0;
+			int compare = Double.compare(Math.abs(term1), Math.abs(term2));
+			if (compare < 0) return -1;
+			else if (compare > 0) return +1;
 		}
 		return 0;
 	}
 
-	/**
-	 * Unit tests the {@code PolynomialRegression} data type.
-	 *
-	 * @param args the command-line arguments
-	 */
-	public static void main(String[] args) {
+	/** Unit tests the {@code PolynomialRegression} data type. */
+	static void main() {
 		double[] x = {10, 20, 40, 80, 160, 200};
 		double[] y = {100, 350, 1500, 6700, 20160, 40000};
 		PolynomialRegression regression = new PolynomialRegression(x, y, 3);

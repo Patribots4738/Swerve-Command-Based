@@ -19,7 +19,7 @@ import frc.robot.util.Constants.DriveConstants;
 import frc.robot.util.Constants.FieldConstants;
 import frc.robot.util.Constants.MK5nSwerveModuleConstants;
 import frc.robot.util.calc.ChassisVelocityCalculations;
-import frc.robot.util.custom.LoggedTunableConstant;
+import frc.robot.util.custom.LoggedTunableNumber;
 import org.littletonrobotics.junction.AutoLogOutput;
 import org.littletonrobotics.junction.Logger;
 import org.wpilib.command2.Command;
@@ -49,29 +49,32 @@ import java.util.function.Supplier;
 
 public class Swerve extends SubsystemBase {
 
-	public static double twistScalar = 4;
+	@AutoLogOutput(key = "Subsystems/Swerve/CurrentPose2d")
+	Pose2d currentPose = new Pose2d();
+
 	private Rotation2d gyroRotation2d = new Rotation2d();
 
-	private final Module frontLeft, frontRight, rearLeft, rearRight;
-	// The gyro sensor
+	private final Module frontLeft;
+	private final Module frontRight;
+	private final Module rearLeft;
+	private final Module rearRight;
+
 	private final Gyro gyro;
 
 	private final Module[] swerveModules;
 
-	private SwerveDrivePoseEstimator poseEstimator;
+	private final SwerveDrivePoseEstimator poseEstimator;
 
-	private LoggedTunableConstant driveMultiplier =
-			new LoggedTunableConstant("Drive/DriveMultiplier", 1.0);
-	private LoggedTunableConstant driveMaxLinearVelocity =
-			new LoggedTunableConstant(
+	private final LoggedTunableNumber driveMultiplier =
+			new LoggedTunableNumber("Drive/DriveMultiplier", 1.0);
+	private final LoggedTunableNumber driveMaxLinearVelocity =
+			new LoggedTunableNumber(
 					"Drive/DriveLinearVelocity", DriveConstants.MAX_SPEED_METERS_PER_SECOND);
-	private LoggedTunableConstant driveMaxAngularVelocity =
-			new LoggedTunableConstant(
+	private final LoggedTunableNumber driveMaxAngularVelocity =
+			new LoggedTunableNumber(
 					"Drive/DriveAngularVelocity", DriveConstants.MAX_ANGULAR_SPEED_RADS_PER_SECOND);
 
-	/**
-	 * Creates a new DriveSubsystem.
-	 */
+	/** Creates a new DriveSubsystem. */
 	public Swerve() {
 
 		frontLeft =
@@ -114,7 +117,7 @@ public class Swerve extends SubsystemBase {
 						DriveConstants.REAR_RIGHT_INDEX,
 						DriveConstants.BACK_RIGHT_CHASSIS_ANGULAR_OFFSET);
 
-		swerveModules = new Module[]{frontLeft, frontRight, rearLeft, rearRight};
+		swerveModules = new Module[] {frontLeft, frontRight, rearLeft, rearRight};
 
 		gyro = new Gyro(new GyroIOPigeon2(DriveConstants.GYRO_CAN_ID));
 
@@ -126,7 +129,7 @@ public class Swerve extends SubsystemBase {
 					this::getPose,
 					this::resetOdometryAuto,
 					this::getRobotRelativeVelocity,
-					(speeds, feedforwards) -> drive(speeds),
+					(speeds, _) -> drive(speeds),
 					AutoConstants.PPHDC,
 					RobotConfig.fromGUISettings(),
 					Robot::isRedAlliance,
@@ -152,7 +155,7 @@ public class Swerve extends SubsystemBase {
 								0.003, // 6328 uses 0.003 m here
 								0.003, // 6328 uses 0.003 m here
 								0.0002 // 6328 uses 0.0002 rads here
-						),
+								),
 						// Vision measurement
 						// standard deviations
 						// X, Y, theta
@@ -180,20 +183,33 @@ public class Swerve extends SubsystemBase {
 		logPositions();
 	}
 
-	@AutoLogOutput(key = "Subsystems/Swerve/CurrentPose2d")
-	Pose2d currentPose = new Pose2d();
+	private static void updateSwerveMeasuredStates(SwerveModuleVelocity[] measuredStates) {
+		RobotContainer.swerveMeasuredStates = measuredStates;
+	}
+
+	private static void updateRobotPose2d(Pose2d pose2d) {
+		RobotContainer.robotPose2d = pose2d;
+	}
+
+	private static void updateRobotPose3d(Pose3d pose3d) {
+		RobotContainer.robotPose3d = pose3d;
+	}
+
+	private static void updateSwerveDesiredStates(SwerveModuleVelocity[] desiredStates) {
+		RobotContainer.swerveDesiredStates = desiredStates;
+	}
 
 	public void logPositions() {
 
 		currentPose = getPose();
 
-		RobotContainer.swerveMeasuredStates =
-				new SwerveModuleVelocity[]{
-						frontLeft.getState(),
-						frontRight.getState(),
-						rearLeft.getState(),
-						rearRight.getState()
-				};
+		updateSwerveMeasuredStates(
+				new SwerveModuleVelocity[] {
+					frontLeft.getState(),
+					frontRight.getState(),
+					rearLeft.getState(),
+					rearRight.getState()
+				});
 
 		ChassisVelocities speeds =
 				DriveConstants.DRIVE_KINEMATICS.toChassisVelocities(
@@ -213,7 +229,7 @@ public class Swerve extends SubsystemBase {
 			resetEncoders();
 			resetHDC();
 		} else {
-			RobotContainer.robotPose2d = currentPose;
+			updateRobotPose2d(currentPose);
 		}
 
 		double pitch = gyro.getPitch();
@@ -222,15 +238,15 @@ public class Swerve extends SubsystemBase {
 		Rotation3d rotation3d =
 				FieldConstants.IS_SIMULATION
 						? new Rotation3d(
-						Units.degreesToRadians(0),
-						Units.degreesToRadians(0),
-						currentPose.getRotation().getRadians())
+								Units.degreesToRadians(0),
+								Units.degreesToRadians(0),
+								currentPose.getRotation().getRadians())
 						: new Rotation3d(
-						Units.degreesToRadians(-roll),
-						Units.degreesToRadians(-pitch + Math.PI),
-						currentPose.getRotation().getRadians() + Math.PI);
+								Units.degreesToRadians(-roll),
+								Units.degreesToRadians(-pitch + Math.PI),
+								currentPose.getRotation().getRadians() + Math.PI);
 
-		RobotContainer.robotPose3d =
+		updateRobotPose3d(
 				new Pose3d(
 						new Translation3d(
 								currentPose.getX(),
@@ -242,7 +258,7 @@ public class Swerve extends SubsystemBase {
 										Rotation2d.fromDegrees(pitch).getSin()
 												* DriveConstants.ROBOT_LENGTH_METERS
 												/ 2.0)),
-						rotation3d);
+						rotation3d));
 
 		Logger.recordOutput("Subsystems/Swerve/RobotPose3d", RobotContainer.robotPose3d);
 		Logger.recordOutput("Subsystems/Swerve/ChassisVelocities", speeds);
@@ -314,10 +330,10 @@ public class Swerve extends SubsystemBase {
 	}
 
 	public void runDriveCharacterization(double input) {
-		frontLeft.runDriveCharacterization(input, Units.degreesToRadians(135 + 270));
+		frontLeft.runDriveCharacterization(input, Units.degreesToRadians((double) 135 + 270));
 		frontRight.runDriveCharacterization(input, Units.degreesToRadians(45));
-		rearLeft.runDriveCharacterization(input, Units.degreesToRadians(-135 + 180));
-		rearRight.runDriveCharacterization(input, Units.degreesToRadians(-45 + 90));
+		rearLeft.runDriveCharacterization(input, Units.degreesToRadians((double) -135 + 180));
+		rearRight.runDriveCharacterization(input, Units.degreesToRadians((double) -45 + 90));
 	}
 
 	public Command driveCharacterization() {
@@ -326,7 +342,6 @@ public class Swerve extends SubsystemBase {
 
 	public void runTurnCharacterization(double input) {
 		for (Module module : swerveModules) {
-			// TODO: CHANGE THIS TO AMPS WHEN PRO!
 			module.runTurnCharacterization(input);
 		}
 	}
@@ -374,9 +389,7 @@ public class Swerve extends SubsystemBase {
 		return DriveConstants.DRIVE_KINEMATICS.toChassisVelocities(getModuleStates());
 	}
 
-	/**
-	 * Sets the wheels into an X formation to prevent movement.
-	 */
+	/** Sets the wheels into an X formation to prevent movement. */
 	public void setWheelsX() {
 		setModuleStates(DriveConstants.X_WHEEL_STATES);
 	}
@@ -425,11 +438,11 @@ public class Swerve extends SubsystemBase {
 		rearLeft.setDesiredState(normalizedVelocities[2], feedforwards[2]);
 		rearRight.setDesiredState(normalizedVelocities[3], feedforwards[3]);
 
-		RobotContainer.swerveDesiredStates = normalizedVelocities;
+		updateSwerveDesiredStates(normalizedVelocities);
 	}
 
 	public void setModuleStates(SwerveModuleVelocity[] desiredStates) {
-		setModuleStates(desiredStates, new double[]{0, 0, 0, 0});
+		setModuleStates(desiredStates, new double[] {0, 0, 0, 0});
 	}
 
 	public void resetOdometry(Pose2d pose) {
@@ -474,7 +487,7 @@ public class Swerve extends SubsystemBase {
 	 * modules. This is the position of the driving encoder and the turning encoder
 	 *
 	 * @return an array of SwerveModulePosition objects representing the positions of all swerve
-	 * modules
+	 *     modules
 	 */
 	public SwerveModulePosition[] getModulePositions() {
 
@@ -521,9 +534,8 @@ public class Swerve extends SubsystemBase {
 		return new Drive(this, speeds, fieldRelative, () -> false);
 	}
 
-	public DriveHDC getDriveHDCCommand(
-			Supplier<ChassisVelocities> speeds, BooleanSupplier fieldRelative) {
-		return new DriveHDC(this, speeds, fieldRelative, () -> false);
+	public DriveHDC getDriveHDCCommand(Supplier<ChassisVelocities> speeds) {
+		return new DriveHDC(this, speeds, () -> false);
 	}
 
 	public void resetHDC() {
@@ -536,9 +548,9 @@ public class Swerve extends SubsystemBase {
 
 	public boolean atPose(Pose2d position) {
 		// More lenient on x axis, less lenient on y axis and rotation
-		Pose2d currentPose = getPose();
-		double angleDiff = currentPose.getRotation().minus(position.getRotation()).getRadians();
-		double distance = currentPose.relativeTo(position).getTranslation().getNorm();
+		Pose2d robotPose = getPose();
+		double angleDiff = robotPose.getRotation().minus(position.getRotation()).getRadians();
+		double distance = robotPose.relativeTo(position).getTranslation().getNorm();
 		return MathUtil.isNear(0, distance, AutoConstants.AUTO_POSITION_TOLERANCE_METERS)
 				&& MathUtil.isNear(0, angleDiff, AutoConstants.AUTO_ROTATION_TOLERANCE_RADIANS);
 	}

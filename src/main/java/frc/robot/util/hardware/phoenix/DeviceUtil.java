@@ -9,14 +9,18 @@ import java.util.function.Supplier;
 
 public class DeviceUtil {
 
+	private DeviceUtil() {
+		// Prevent instantiation
+	}
+
 	public static final double MAX_ATTEMPTS = GeneralHardwareConstants.SAFE_HARDWARE_MODE ? 20 : 4;
 
 	/**
 	 * Applies a parameter to a device using the provided status code supplier.
 	 *
 	 * @param applySupplier The supplier that provides the status code.
-	 * @param name          The name of the parameter.
-	 * @param deviceId      The ID of the device.
+	 * @param name The name of the parameter.
+	 * @param deviceId The ID of the device.
 	 * @return The status code after applying the parameter.
 	 */
 	public static StatusCode applyParameter(
@@ -26,8 +30,8 @@ public class DeviceUtil {
 			String name,
 			int deviceId) {
 		StatusCode applyStatus = StatusCode.TaskIsBusy;
-		StatusCode refreshStatus = StatusCode.TaskIsBusy;
-		boolean parameterCheck = false;
+		StatusCode refreshStatus;
+		boolean parameterCheck;
 		for (int i = 1; i <= MAX_ATTEMPTS; i++) {
 			applyStatus = applySupplier.get();
 			refreshStatus = refreshSupplier.get();
@@ -53,8 +57,8 @@ public class DeviceUtil {
 	 * Applies a parameter to a device without checking the parameter and returns the status code
 	 *
 	 * @param applySupplier the supplier that applies the parameter
-	 * @param name          the name of the parameter
-	 * @param deviceId      the ID of the device
+	 * @param name the name of the parameter
+	 * @param deviceId the ID of the device
 	 * @return the status code after applying the parameter
 	 */
 	public static StatusCode applyParameter(
@@ -66,8 +70,8 @@ public class DeviceUtil {
 	 * Applies the specified signal frequency to the given device and signals.
 	 *
 	 * @param frequency The signal frequency to apply.
-	 * @param deviceId  The ID of the device.
-	 * @param signals   The signals to apply the frequency to.
+	 * @param deviceId The ID of the device.
+	 * @param signals The signals to apply the frequency to.
 	 * @return The status code indicating the result of the operation.
 	 */
 	public static StatusCode applySignalFrequency(

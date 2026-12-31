@@ -14,8 +14,10 @@ public class Module {
 	private final double chassisAngularOffset;
 
 	private SwerveModuleVelocity desiredState = new SwerveModuleVelocity(0.0, new Rotation2d());
-	private SwerveModuleVelocity currentState = new SwerveModuleVelocity(0.0, new Rotation2d());
-	private SwerveModulePosition currentPosition = new SwerveModulePosition(0.0, new Rotation2d());
+	private final SwerveModuleVelocity currentState =
+			new SwerveModuleVelocity(0.0, new Rotation2d());
+	private final SwerveModulePosition currentPosition =
+			new SwerveModulePosition(0.0, new Rotation2d());
 
 	public Module(ModuleIO io, int index, double chassisAngularOffset) {
 		this.io = io;

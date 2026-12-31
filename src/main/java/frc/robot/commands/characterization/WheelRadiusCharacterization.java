@@ -20,7 +20,8 @@ public class WheelRadiusCharacterization extends Command {
 	// (radians)
 	private double currentEffectiveWheelRadius = 0.0;
 
-	private double lastGyroYawRads = 0.0, accumGyroYawRads = 0.0;
+	private double lastGyroYawRads = 0.0;
+	private double accumGyroYawRads = 0.0;
 
 	private double[] startWheelPositions;
 

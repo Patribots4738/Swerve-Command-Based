@@ -3,30 +3,31 @@ package frc.robot.util.custom;
 import org.littletonrobotics.junction.networktables.LoggedNetworkNumber;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.button.Trigger;
+import org.wpilib.driverstation.internal.DriverStationBackend;
 
-public class LoggedTunableConstant extends LoggedNetworkNumber {
+public class LoggedTunableNumber extends LoggedNetworkNumber {
 
 	private double previousValue;
 
-	public LoggedTunableConstant(String key, double defaultValue) {
-		super("Tunable/Constants/" + key, defaultValue);
+	public LoggedTunableNumber(String key, double defaultValue) {
+		super(key, defaultValue);
 		this.previousValue = defaultValue;
 	}
 
-	public LoggedTunableConstant(String key) {
+	public LoggedTunableNumber(String key) {
 		this(key, 0.0);
 	}
 
-	public boolean ifChanged() {
-		return get() != previousValue;
+	public boolean hasChanged() {
+		return get() != previousValue && !DriverStationBackend.isFMSAttached();
 	}
 
 	public Trigger onChanged() {
-		return new Trigger(this::ifChanged);
+		return new Trigger(this::hasChanged);
 	}
 
 	public Trigger onChanged(Command command) {
-		return this.onChanged().onTrue(command);
+		return onChanged().onTrue(command);
 	}
 
 	@Override

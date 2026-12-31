@@ -29,7 +29,6 @@ import com.ctre.phoenix6.signals.NeutralModeValue;
 import com.ctre.phoenix6.sim.TalonFXSimState;
 import frc.robot.util.Constants.CANConstants;
 import frc.robot.util.Constants.FieldConstants;
-import frc.robot.util.Constants.GeneralHardwareConstants;
 import frc.robot.util.Constants.KrakenMotorConstants;
 import frc.robot.util.custom.GainConstants;
 import org.wpilib.math.system.DCMotor;
@@ -46,6 +45,7 @@ import org.wpilib.units.measure.Voltage;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
+import static frc.robot.util.Constants.GeneralHardwareConstants.TIMEOUT_SECONDS;
 import static org.wpilib.units.Units.Amps;
 import static org.wpilib.units.Units.Celsius;
 import static org.wpilib.units.Units.Rotations;
@@ -60,7 +60,6 @@ public class Kraken extends TalonFX {
 
 	private double positionConversionFactor = 1.0;
 	private double velocityConversionFactor = 1.0;
-	private double timeoutSeconds = GeneralHardwareConstants.TIMEOUT_SECONDS;
 
 	private final TalonFXConfigurator configurator = getConfigurator();
 	private final TalonFXSimState sim = getSimState();
@@ -99,14 +98,21 @@ public class Kraken extends TalonFX {
 
 	private TelemetryPreference telemetryPreference;
 
+	private final MotorType motorType;
+
+	public enum MotorType {
+		X44,
+		X60
+	}
+
 	/**
 	 * Creates new Kraken motor.
 	 *
-	 * @param id     ID of Kraken motor
+	 * @param id ID of Kraken motor
 	 * @param canBus CANivore Kraken is connected to
 	 */
-	public Kraken(int id, CANBus canBus) {
-		this(id, canBus, false, false);
+	public Kraken(int id, MotorType motorType, CANBus canBus) {
+		this(id, motorType, canBus, false, false);
 	}
 
 	/**
@@ -114,32 +120,35 @@ public class Kraken extends TalonFX {
 	 *
 	 * @param id ID of Kraken motor
 	 */
-	public Kraken(int id) {
-		this(id, CANConstants.MAIN_BUS);
+	public Kraken(int id, MotorType motorType) {
+		this(id, motorType, CANConstants.MAIN_BUS);
 	}
 
 	/**
 	 * Creates a new Kraken motor that can be inverted and use FOC.
 	 *
-	 * @param id               ID of Kraken motor
-	 * @param useFOC           uses FOC to enhance motor communication when set to true
+	 * @param id ID of Kraken motor
+	 * @param useFOC uses FOC to enhance motor communication when set to true
 	 * @param useTorqueControl uses the TalonFX native torque control mode when set to true
 	 */
-	public Kraken(int id, boolean useFOC, boolean useTorqueControl) {
-		this(id, CANConstants.MAIN_BUS, useFOC, useTorqueControl);
+	public Kraken(int id, MotorType motorType, boolean useFOC, boolean useTorqueControl) {
+		this(id, motorType, CANConstants.MAIN_BUS, useFOC, useTorqueControl);
 	}
 
 	/**
 	 * Represents a Kraken object that controls a specific hardware component.
 	 *
-	 * @param id               The ID of the Kraken object.
-	 * @param canBus           The CAN bus address of the Kraken object.
-	 * @param useFOC           Whether to use Field Oriented Control (FOC) for the Kraken object.
+	 * @param id The ID of the Kraken object.
+	 * @param canBus The CAN bus address of the Kraken object.
+	 * @param useFOC Whether to use Field Oriented Control (FOC) for the Kraken object.
 	 * @param useTorqueControl Uses the TalonFX native torque control mode when set to true.
 	 */
-	public Kraken(int id, CANBus canBus, boolean useFOC, boolean useTorqueControl) {
+	public Kraken(
+			int id, MotorType motorType, CANBus canBus, boolean useFOC, boolean useTorqueControl) {
 
 		super(id, canBus);
+
+		this.motorType = motorType;
 
 		restoreFactoryDefaults();
 
@@ -154,7 +163,7 @@ public class Kraken extends TalonFX {
 		percentRequest = new DutyCycleOut(0).withEnableFOC(useFOC).withUpdateFreqHz(0);
 		torqueRequest = new TorqueCurrentFOC(0).withUpdateFreqHz(0);
 
-		gains = new GainConstants[]{new GainConstants(), new GainConstants(), new GainConstants()};
+		gains = new GainConstants[] {new GainConstants(), new GainConstants(), new GainConstants()};
 
 		positionSignal = super.getPosition();
 		velocitySignal = super.getVelocity();
@@ -166,7 +175,8 @@ public class Kraken extends TalonFX {
 		temperatureSignal = super.getDeviceTemp();
 
 		setTelemetryPreference(TelemetryPreference.DEFAULT);
-		applyParameter(() -> optimizeBusUtilization(0, timeoutSeconds), "Optimize Bus Utilization");
+		applyParameter(
+				() -> optimizeBusUtilization(0, TIMEOUT_SECONDS), "Optimize Bus Utilization");
 
 		register();
 	}
@@ -175,6 +185,17 @@ public class Kraken extends TalonFX {
 		DEFAULT,
 		NO_ENCODER, // Intake roller, for example
 		SWERVE // Swerve module motors
+	}
+
+	private void generateError(String customDescription, StatusCode error) {
+		System.err.println(customDescription);
+		System.err.println(
+				"Error Code "
+						+ error.value
+						+ " On Device "
+						+ getDeviceID()
+						+ " - "
+						+ error.getDescription());
 	}
 
 	/**
@@ -187,49 +208,52 @@ public class Kraken extends TalonFX {
 		telemetryPreference = newPreference;
 
 		return switch (telemetryPreference) {
-			case NO_ENCODER -> applySignalFrequency(
-					KrakenMotorConstants.TALONFX_FAST_UPDATE_FREQ_HZ,
-					voltageSignal,
-					percentSignal)
-					.isOK()
-					&& applySignalFrequency(
-					KrakenMotorConstants.TALONFX_SLOW_UPDATE_FREQ_HZ,
-					supplyCurrentSignal,
-					statorCurrentSignal,
-					torqueCurrentSignal,
-					temperatureSignal)
-					.isOK()
-					&& applySignalFrequency(0, positionSignal, velocitySignal).isOK();
-			case SWERVE -> applySignalFrequency(
-					KrakenMotorConstants.TALONFX_FAST_UPDATE_FREQ_HZ,
-					positionSignal,
-					velocitySignal,
-					voltageSignal,
-					supplyCurrentSignal,
-					torqueCurrentSignal)
-					.isOK()
-					&& applySignalFrequency(
-					KrakenMotorConstants.TALONFX_SLOW_UPDATE_FREQ_HZ,
-					temperatureSignal)
-					.isOK()
-					&& applySignalFrequency(0, percentSignal, statorCurrentSignal).isOK();
-			default -> applySignalFrequency(
-					KrakenMotorConstants.TALONFX_FAST_UPDATE_FREQ_HZ,
-					voltageSignal,
-					percentSignal)
-					.isOK()
-					&& applySignalFrequency(
-					KrakenMotorConstants.TALONFX_MID_UPDATE_FREQ_HZ,
-					positionSignal,
-					velocitySignal)
-					.isOK()
-					&& applySignalFrequency(
-					KrakenMotorConstants.TALONFX_SLOW_UPDATE_FREQ_HZ,
-					supplyCurrentSignal,
-					statorCurrentSignal,
-					torqueCurrentSignal,
-					temperatureSignal)
-					.isOK();
+			case NO_ENCODER ->
+					applySignalFrequency(
+											KrakenMotorConstants.TALONFX_FAST_UPDATE_FREQ_HZ,
+											voltageSignal,
+											percentSignal)
+									.isOK()
+							&& applySignalFrequency(
+											KrakenMotorConstants.TALONFX_SLOW_UPDATE_FREQ_HZ,
+											supplyCurrentSignal,
+											statorCurrentSignal,
+											torqueCurrentSignal,
+											temperatureSignal)
+									.isOK()
+							&& applySignalFrequency(0, positionSignal, velocitySignal).isOK();
+			case SWERVE ->
+					applySignalFrequency(
+											KrakenMotorConstants.TALONFX_FAST_UPDATE_FREQ_HZ,
+											positionSignal,
+											velocitySignal,
+											voltageSignal,
+											supplyCurrentSignal,
+											torqueCurrentSignal)
+									.isOK()
+							&& applySignalFrequency(
+											KrakenMotorConstants.TALONFX_SLOW_UPDATE_FREQ_HZ,
+											temperatureSignal)
+									.isOK()
+							&& applySignalFrequency(0, percentSignal, statorCurrentSignal).isOK();
+			default ->
+					applySignalFrequency(
+											KrakenMotorConstants.TALONFX_FAST_UPDATE_FREQ_HZ,
+											voltageSignal,
+											percentSignal)
+									.isOK()
+							&& applySignalFrequency(
+											KrakenMotorConstants.TALONFX_MID_UPDATE_FREQ_HZ,
+											positionSignal,
+											velocitySignal)
+									.isOK()
+							&& applySignalFrequency(
+											KrakenMotorConstants.TALONFX_SLOW_UPDATE_FREQ_HZ,
+											supplyCurrentSignal,
+											statorCurrentSignal,
+											torqueCurrentSignal,
+											temperatureSignal)
+									.isOK();
 		};
 	}
 
@@ -248,9 +272,9 @@ public class Kraken extends TalonFX {
 	/**
 	 * Sets the target position of the Kraken mechanism.
 	 *
-	 * @param position    The desired position of the Kraken mechanism, position / PCF give rotations.
+	 * @param position The desired position of the Kraken mechanism, position / PCF give rotations.
 	 * @param feedForward The feed forward value for the Kraken mechanism.
-	 * @param slot        The slot number for the Kraken mechanism.
+	 * @param slot The slot number for the Kraken mechanism.
 	 * @return The status code indicating the success or failure of setting the target position.
 	 */
 	public StatusCode setTargetPosition(double position, double feedForward, int slot) {
@@ -258,24 +282,17 @@ public class Kraken extends TalonFX {
 				setControl(
 						useTorqueControl
 								? positionTorqueRequest
-								.withPosition(position / positionConversionFactor)
-								.withFeedForward(feedForward)
-								.withSlot(slot)
+										.withPosition(position / positionConversionFactor)
+										.withFeedForward(feedForward)
+										.withSlot(slot)
 								: positionRequest
-								.withPosition(position / positionConversionFactor)
-								.withFeedForward(feedForward)
-								.withSlot(slot));
+										.withPosition(position / positionConversionFactor)
+										.withFeedForward(feedForward)
+										.withSlot(slot));
 		if (!status.isError()) {
 			targetPosition = position;
 		} else {
-			System.err.println("Failure to set position setpoint");
-			System.err.println(
-					"Error Code "
-							+ status.value
-							+ " On Device "
-							+ getDeviceID()
-							+ " - "
-							+ status.getDescription());
+			generateError("Failure to set position setpoint", status);
 		}
 		return status;
 	}
@@ -295,9 +312,9 @@ public class Kraken extends TalonFX {
 	/**
 	 * Sets the target velocity for the Kraken motor controller.
 	 *
-	 * @param velocity    The desired velocity in units per second, velocity / VCF gives rps.
+	 * @param velocity The desired velocity in units per second, velocity / VCF gives rps.
 	 * @param feedForward The feed forward value to be applied.
-	 * @param slot        The slot index for PIDF configuration.
+	 * @param slot The slot index for PIDF configuration.
 	 * @return The status code indicating the success or failure of the operation.
 	 */
 	public StatusCode setTargetVelocity(double velocity, double feedForward, int slot) {
@@ -305,24 +322,17 @@ public class Kraken extends TalonFX {
 				setControl(
 						useTorqueControl
 								? velocityTorqueRequest
-								.withVelocity(velocity / velocityConversionFactor)
-								.withFeedForward(feedForward)
-								.withSlot(slot)
+										.withVelocity(velocity / velocityConversionFactor)
+										.withFeedForward(feedForward)
+										.withSlot(slot)
 								: velocityRequest
-								.withVelocity(velocity / velocityConversionFactor)
-								.withFeedForward(feedForward)
-								.withSlot(slot));
+										.withVelocity(velocity / velocityConversionFactor)
+										.withFeedForward(feedForward)
+										.withSlot(slot));
 		if (!status.isError()) {
 			targetVelocity = velocity;
 		} else {
-			System.err.println("Failure to set velocity setpoint");
-			System.err.println(
-					"Error Code "
-							+ status.value
-							+ " On Device "
-							+ getDeviceID()
-							+ " - "
-							+ status.getDescription());
+			generateError("Failure to set velocity setpoint", status);
 		}
 		return status;
 	}
@@ -338,14 +348,7 @@ public class Kraken extends TalonFX {
 		if (!status.isError()) {
 			targetPercent = percent;
 		} else {
-			System.err.println("Failure to set percent output");
-			System.err.println(
-					"Error Code "
-							+ status.value
-							+ " On Device "
-							+ getDeviceID()
-							+ " - "
-							+ status.getDescription());
+			generateError("Failure to set percent output", status);
 		}
 		return status;
 	}
@@ -359,14 +362,7 @@ public class Kraken extends TalonFX {
 	public StatusCode setVoltageOutput(double volts) {
 		StatusCode status = setControl(voltageRequest.withOutput(volts));
 		if (status.isError()) {
-			System.err.println("Failure to set voltage output");
-			System.err.println(
-					"Error Code "
-							+ status.value
-							+ " On Device "
-							+ getDeviceID()
-							+ " - "
-							+ status.getDescription());
+			generateError("Failure to set voltage output", status);
 		}
 		return status;
 	}
@@ -380,14 +376,7 @@ public class Kraken extends TalonFX {
 	public StatusCode setTorqueCurrentOutput(double amps) {
 		StatusCode status = setControl(torqueRequest.withOutput(amps));
 		if (status.isError()) {
-			System.err.println("Failure to set current output");
-			System.err.println(
-					"Error Code "
-							+ status.value
-							+ " On Device "
-							+ getDeviceID()
-							+ " - "
-							+ status.getDescription());
+			generateError("Failure to set current output", status);
 		}
 		return status;
 	}
@@ -418,7 +407,7 @@ public class Kraken extends TalonFX {
 	 * configuration name.
 	 *
 	 * @param configApplication the supplier that applies the configuration parameter
-	 * @param configName        the name of the configuration parameter
+	 * @param configName the name of the configuration parameter
 	 * @return the status code indicating the result of applying the parameter
 	 */
 	public StatusCode applyParameter(
@@ -434,7 +423,7 @@ public class Kraken extends TalonFX {
 	 * Applies a parameter to the device configuration without checking the parameter.
 	 *
 	 * @param configApplication the supplier that applies the configuration parameter
-	 * @param configName        the name of the configuration parameter
+	 * @param configName the name of the configuration parameter
 	 * @return the status code indicating the success or failure of the configuration application
 	 */
 	public StatusCode applyParameter(Supplier<StatusCode> configApplication, String configName) {
@@ -445,7 +434,7 @@ public class Kraken extends TalonFX {
 	 * Applies the given signal frequency to the specified status signals for the Kraken device.
 	 *
 	 * @param frequency The frequency at which to apply the signals.
-	 * @param signals   The status signals to apply the frequency to.
+	 * @param signals The status signals to apply the frequency to.
 	 * @return The status code indicating the success or failure of applying the signal frequency.
 	 */
 	public StatusCode applySignalFrequency(double frequency, BaseStatusSignal... signals) {
@@ -459,7 +448,7 @@ public class Kraken extends TalonFX {
 	 */
 	public StatusCode restoreFactoryDefaults() {
 		return applyParameter(
-				() -> configurator.apply(new TalonFXConfiguration(), timeoutSeconds),
+				() -> configurator.apply(new TalonFXConfiguration(), TIMEOUT_SECONDS),
 				"Factory Defaults");
 	}
 
@@ -476,8 +465,8 @@ public class Kraken extends TalonFX {
 						: InvertedValue.CounterClockwise_Positive;
 		outputConfigs.Inverted = invertedValue;
 		return applyParameter(
-				() -> configurator.apply(outputConfigs, timeoutSeconds),
-				() -> configurator.refresh(outputConfigs, timeoutSeconds),
+				() -> configurator.apply(outputConfigs, TIMEOUT_SECONDS),
+				() -> configurator.refresh(outputConfigs, TIMEOUT_SECONDS),
 				() -> outputConfigs.Inverted == invertedValue,
 				"Motor Output Inverted");
 	}
@@ -493,8 +482,8 @@ public class Kraken extends TalonFX {
 		currentLimitConfigs.SupplyCurrentLimitEnable = true;
 
 		return applyParameter(
-				() -> configurator.apply(currentLimitConfigs, timeoutSeconds),
-				() -> configurator.refresh(currentLimitConfigs, timeoutSeconds),
+				() -> configurator.apply(currentLimitConfigs, TIMEOUT_SECONDS),
+				() -> configurator.refresh(currentLimitConfigs, TIMEOUT_SECONDS),
 				() ->
 						(currentLimitConfigs.SupplyCurrentLimit != 0 ^ currentLimit == 0)
 								&& currentLimitConfigs.SupplyCurrentLimitEnable,
@@ -511,8 +500,8 @@ public class Kraken extends TalonFX {
 		currentLimitConfigs.StatorCurrentLimit = currentLimit;
 		currentLimitConfigs.StatorCurrentLimitEnable = true;
 		return applyParameter(
-				() -> configurator.apply(currentLimitConfigs, timeoutSeconds),
-				() -> configurator.refresh(currentLimitConfigs, timeoutSeconds),
+				() -> configurator.apply(currentLimitConfigs, TIMEOUT_SECONDS),
+				() -> configurator.refresh(currentLimitConfigs, TIMEOUT_SECONDS),
 				() ->
 						(currentLimitConfigs.StatorCurrentLimit != 0 ^ currentLimit == 0)
 								&& currentLimitConfigs.StatorCurrentLimitEnable,
@@ -530,12 +519,12 @@ public class Kraken extends TalonFX {
 		torqueCurrentConfigs.PeakReverseTorqueCurrent = reverseLimit;
 		torqueCurrentConfigs.PeakForwardTorqueCurrent = forwardLimit;
 		return applyParameter(
-				() -> configurator.apply(torqueCurrentConfigs, timeoutSeconds),
-				() -> configurator.apply(torqueCurrentConfigs, timeoutSeconds),
+				() -> configurator.apply(torqueCurrentConfigs, TIMEOUT_SECONDS),
+				() -> configurator.apply(torqueCurrentConfigs, TIMEOUT_SECONDS),
 				() ->
 						(torqueCurrentConfigs.PeakReverseTorqueCurrent != 0 ^ reverseLimit == 0)
 								&& (torqueCurrentConfigs.PeakForwardTorqueCurrent != 0
-								^ forwardLimit == 0),
+										^ forwardLimit == 0),
 				"Torque Current Limits");
 	}
 
@@ -553,12 +542,12 @@ public class Kraken extends TalonFX {
 			closedLoopRampConfigs.VoltageClosedLoopRampPeriod = seconds;
 		}
 		return applyParameter(
-				() -> configurator.apply(closedLoopRampConfigs, timeoutSeconds),
-				() -> configurator.refresh(closedLoopRampConfigs, timeoutSeconds),
+				() -> configurator.apply(closedLoopRampConfigs, TIMEOUT_SECONDS),
+				() -> configurator.refresh(closedLoopRampConfigs, TIMEOUT_SECONDS),
 				() ->
 						(useTorqueControl
-								? closedLoopRampConfigs.TorqueClosedLoopRampPeriod != 0
-								: closedLoopRampConfigs.VoltageClosedLoopRampPeriod != 0)
+										? closedLoopRampConfigs.TorqueClosedLoopRampPeriod != 0
+										: closedLoopRampConfigs.VoltageClosedLoopRampPeriod != 0)
 								^ seconds == 0,
 				"Closed Loop Ramp Period");
 	}
@@ -571,7 +560,7 @@ public class Kraken extends TalonFX {
 	 */
 	public StatusCode resetEncoder(double position) {
 		return applyParameter(
-				() -> setPosition(position / positionConversionFactor, timeoutSeconds),
+				() -> setPosition(position / positionConversionFactor, TIMEOUT_SECONDS),
 				"Internal Encoder Reset");
 	}
 
@@ -589,8 +578,8 @@ public class Kraken extends TalonFX {
 		NeutralModeValue neutralMode = brake ? NeutralModeValue.Brake : NeutralModeValue.Coast;
 		outputConfigs.NeutralMode = neutralMode;
 		return applyParameter(
-				() -> configurator.apply(outputConfigs, timeoutSeconds),
-				() -> configurator.refresh(outputConfigs, timeoutSeconds),
+				() -> configurator.apply(outputConfigs, TIMEOUT_SECONDS),
+				() -> configurator.refresh(outputConfigs, TIMEOUT_SECONDS),
 				() -> outputConfigs.NeutralMode == neutralMode,
 				"Brake Mode");
 	}
@@ -604,8 +593,8 @@ public class Kraken extends TalonFX {
 	public StatusCode setGearRatio(double mechanismReduction) {
 		feedbackConfigs.SensorToMechanismRatio = mechanismReduction;
 		return applyParameter(
-				() -> configurator.apply(feedbackConfigs, timeoutSeconds),
-				() -> configurator.refresh(feedbackConfigs, timeoutSeconds),
+				() -> configurator.apply(feedbackConfigs, TIMEOUT_SECONDS),
+				() -> configurator.refresh(feedbackConfigs, TIMEOUT_SECONDS),
 				() -> (feedbackConfigs.SensorToMechanismRatio != 0 ^ mechanismReduction == 0),
 				"Gear Ratio");
 	}
@@ -613,7 +602,7 @@ public class Kraken extends TalonFX {
 	/**
 	 * Sets the encoder for the specified CANCoder ID with the given mechanism reduction.
 	 *
-	 * @param canCoderId         The ID of the CANCoder.
+	 * @param canCoderId The ID of the CANCoder.
 	 * @param mechanismReduction The mechanism reduction ratio.
 	 * @return The status code indicating the result of the operation.
 	 */
@@ -623,15 +612,15 @@ public class Kraken extends TalonFX {
 		feedbackConfigs.SensorToMechanismRatio = 1.0;
 		feedbackConfigs.RotorToSensorRatio = mechanismReduction;
 		return applyParameter(
-				() -> configurator.apply(feedbackConfigs, timeoutSeconds),
-				() -> configurator.refresh(feedbackConfigs, timeoutSeconds),
+				() -> configurator.apply(feedbackConfigs, TIMEOUT_SECONDS),
+				() -> configurator.refresh(feedbackConfigs, TIMEOUT_SECONDS),
 				() ->
 						feedbackConfigs.FeedbackRemoteSensorID == canCoderId
 								&& feedbackConfigs.FeedbackSensorSource
-								== FeedbackSensorSourceValue.FusedCANcoder
+										== FeedbackSensorSourceValue.FusedCANcoder
 								&& feedbackConfigs.SensorToMechanismRatio == 1.0
 								&& (feedbackConfigs.RotorToSensorRatio != 0
-								^ mechanismReduction == 0),
+										^ mechanismReduction == 0),
 				"Absolute Encoder Configuration");
 	}
 
@@ -644,8 +633,8 @@ public class Kraken extends TalonFX {
 	public StatusCode setPositionClosedLoopWrappingEnabled(boolean enabled) {
 		closedLoopConfigs.ContinuousWrap = enabled;
 		return applyParameter(
-				() -> configurator.apply(closedLoopConfigs, timeoutSeconds),
-				() -> configurator.refresh(closedLoopConfigs, timeoutSeconds),
+				() -> configurator.apply(closedLoopConfigs, TIMEOUT_SECONDS),
+				() -> configurator.refresh(closedLoopConfigs, TIMEOUT_SECONDS),
 				() -> closedLoopConfigs.ContinuousWrap == enabled,
 				"PID Wrapping Enabled");
 	}
@@ -653,13 +642,14 @@ public class Kraken extends TalonFX {
 	/**
 	 * Adds a follower motor to the current motor.
 	 *
-	 * @param motor  The motor to be added as a follower.
+	 * @param motor The motor to be added as a follower.
 	 * @param invert Specifies whether the follower motor should be inverted or not.
 	 * @return The status code indicating the success or failure of adding the follower motor.
 	 */
 	public StatusCode addFollower(Kraken motor, boolean invert) {
-		StatusCode status =
-				motor.setControl(new Follower(getDeviceID(), MotorAlignmentValue.Opposed));
+		MotorAlignmentValue alignmentValue =
+				invert ? MotorAlignmentValue.Opposed : MotorAlignmentValue.Aligned;
+		StatusCode status = motor.setControl(new Follower(getDeviceID(), alignmentValue));
 		if (status.isError()) {
 			System.err.println("Failure to add follower");
 			System.err.println("Error Code " + status.value + " - " + status.getDescription());
@@ -674,7 +664,7 @@ public class Kraken extends TalonFX {
 	 * @return the status code indicating the success or failure of the operation
 	 */
 	public StatusCode addFollower(Kraken motor) {
-		return addFollower(motor, false);
+		return addFollower(motor, true);
 	}
 
 	/**
@@ -801,65 +791,56 @@ public class Kraken extends TalonFX {
 	 */
 	public StatusCode refreshSignals() {
 		return switch (telemetryPreference) {
-			case NO_ENCODER -> BaseStatusSignal.refreshAll(
-					voltageSignal,
-					percentSignal,
-					supplyCurrentSignal,
-					statorCurrentSignal,
-					torqueCurrentSignal,
-					temperatureSignal);
-			case SWERVE -> BaseStatusSignal.refreshAll(
-					voltageSignal,
-					positionSignal,
-					velocitySignal,
-					supplyCurrentSignal,
-					torqueCurrentSignal,
-					temperatureSignal);
-			default -> BaseStatusSignal.refreshAll(
-					positionSignal,
-					velocitySignal,
-					voltageSignal,
-					percentSignal,
-					supplyCurrentSignal,
-					statorCurrentSignal,
-					torqueCurrentSignal,
-					temperatureSignal);
+			case NO_ENCODER ->
+					BaseStatusSignal.refreshAll(
+							voltageSignal,
+							percentSignal,
+							supplyCurrentSignal,
+							statorCurrentSignal,
+							torqueCurrentSignal,
+							temperatureSignal);
+			case SWERVE ->
+					BaseStatusSignal.refreshAll(
+							voltageSignal,
+							positionSignal,
+							velocitySignal,
+							supplyCurrentSignal,
+							torqueCurrentSignal,
+							temperatureSignal);
+			default ->
+					BaseStatusSignal.refreshAll(
+							positionSignal,
+							velocitySignal,
+							voltageSignal,
+							percentSignal,
+							supplyCurrentSignal,
+							statorCurrentSignal,
+							torqueCurrentSignal,
+							temperatureSignal);
 		};
 	}
 
-	/**
-	 * Adds the Kraken to motor map.
-	 */
+	/** Adds the Kraken to motor map. */
 	public void register() {
 		KrakenMotorConstants.KRAKEN_MOTOR_MAP.put(getDeviceID(), this);
 		if (FieldConstants.IS_SIMULATION) {
-			if (getDeviceID() % 2 == 0) {
-				motorSimModel =
-						new DCMotorSim(
-								Models.singleJointedArmFromPhysicalConstants(
-										useFOC
-												? DCMotor.getKrakenX44Foc(1)
-												: DCMotor.getKrakenX44(1),
-										0.001,
-										1),
-								useFOC ? DCMotor.getKrakenX44Foc(1) : DCMotor.getKrakenX44(1));
-			} else {
-				motorSimModel =
-						new DCMotorSim(
-								Models.singleJointedArmFromPhysicalConstants(
-										useFOC
-												? DCMotor.getKrakenX60Foc(1)
-												: DCMotor.getKrakenX60(1),
-										0.001,
-										1),
-								useFOC ? DCMotor.getKrakenX60Foc(1) : DCMotor.getKrakenX60(1));
-			}
+			motorSimModel =
+					new DCMotorSim(
+							Models.singleJointedArmFromPhysicalConstants(
+									createSimMotor(), 0.001, 1),
+							createSimMotor());
 		}
 	}
 
-	/**
-	 * Updates voltage, position and velocity in sim.
-	 */
+	private DCMotor createSimMotor() {
+		if (this.motorType == MotorType.X60) {
+			return useFOC ? DCMotor.getKrakenX60Foc(1) : DCMotor.getKrakenX60(1);
+		} else {
+			return useFOC ? DCMotor.getKrakenX44Foc(1) : DCMotor.getKrakenX44(1);
+		}
+	}
+
+	/** Updates voltage, position and velocity in sim. */
 	public void tick() {
 
 		sim.setSupplyVoltage(RobotController.getBatteryVoltage());
@@ -877,7 +858,7 @@ public class Kraken extends TalonFX {
 	 * Applies the specified gains to the given slot.
 	 *
 	 * @param appliedGains the gains to be applied
-	 * @param slot         the slot number to apply the gains to
+	 * @param slot the slot number to apply the gains to
 	 * @return the status code indicating the success or failure of the operation
 	 */
 	private StatusCode applyGains(GainConstants appliedGains, int slot) {
@@ -893,8 +874,8 @@ public class Kraken extends TalonFX {
 		slotConfigs.kV = appliedGains.getV();
 		slotConfigs.kG = appliedGains.getG();
 		return applyParameter(
-				() -> configurator.apply(slotConfigs, timeoutSeconds),
-				() -> configurator.refresh(slotConfigs, timeoutSeconds),
+				() -> configurator.apply(slotConfigs, TIMEOUT_SECONDS),
+				() -> configurator.refresh(slotConfigs, TIMEOUT_SECONDS),
 				() ->
 						(slotConfigs.kP != 0 ^ appliedGains.getP() == 0)
 								&& (slotConfigs.kI != 0 ^ appliedGains.getI() == 0)
@@ -908,12 +889,12 @@ public class Kraken extends TalonFX {
 	/**
 	 * Sets the gains for a specific slot in the Kraken hardware.
 	 *
-	 * @param P    the proportional gain value
-	 * @param I    the integral gain value
-	 * @param D    the derivative gain value
-	 * @param S    the feed forward gain value
-	 * @param V    the velocity gain value
-	 * @param G    the acceleration gain value
+	 * @param P the proportional gain value
+	 * @param I the integral gain value
+	 * @param D the derivative gain value
+	 * @param S the feed forward gain value
+	 * @param V the velocity gain value
+	 * @param G the acceleration gain value
 	 * @param slot the slot number to set the gains for
 	 * @return the status code indicating the success or failure of the operation
 	 */
@@ -934,7 +915,7 @@ public class Kraken extends TalonFX {
 	 * Sets the gains for a specific slot and applies them.
 	 *
 	 * @param constants the gain constants to set
-	 * @param slot      the slot index to set the gains for
+	 * @param slot the slot index to set the gains for
 	 * @return the status code indicating the success or failure of the operation
 	 */
 	public StatusCode setGains(GainConstants constants, int slot) {
@@ -948,9 +929,9 @@ public class Kraken extends TalonFX {
 	/**
 	 * Sets the PID gains for a specific slot and applies them to the motor controller.
 	 *
-	 * @param P    the proportional gain value
-	 * @param I    the integral gain value
-	 * @param D    the derivative gain value
+	 * @param P the proportional gain value
+	 * @param I the integral gain value
+	 * @param D the derivative gain value
 	 * @param slot the slot number to set the gains for
 	 * @return the status code indicating the success or failure of the operation
 	 */
@@ -966,7 +947,7 @@ public class Kraken extends TalonFX {
 	 * Sets the proportional gain (P) for a specific slot and applies the updated gains to the
 	 * Kraken.
 	 *
-	 * @param P    the proportional gain value to set
+	 * @param P the proportional gain value to set
 	 * @param slot the slot index to set the gain for
 	 * @return the status code indicating the success or failure of the operation
 	 */
@@ -981,7 +962,7 @@ public class Kraken extends TalonFX {
 	/**
 	 * Sets the value of the I (integral) gain for the specified slot in the gains array.
 	 *
-	 * @param I    the new value of the I gain
+	 * @param I the new value of the I gain
 	 * @param slot the index of the slot in the gains array
 	 * @return the status code indicating the success or failure of the operation
 	 */
@@ -996,7 +977,7 @@ public class Kraken extends TalonFX {
 	/**
 	 * Sets the value of the D (derivative) gain for the specified slot in the gains array.
 	 *
-	 * @param D    the new value of the D gain
+	 * @param D the new value of the D gain
 	 * @param slot the index of the slot in the gains array
 	 * @return the status code indicating the success or failure of the operation
 	 */
@@ -1011,7 +992,7 @@ public class Kraken extends TalonFX {
 	/**
 	 * Sets the value of kS (static friction gain) for a specific slot and applies the gains.
 	 *
-	 * @param S    the value of S to set
+	 * @param S the value of S to set
 	 * @param slot the slot to apply the gains to
 	 * @return the status code indicating the result of the operation
 	 */
@@ -1026,7 +1007,7 @@ public class Kraken extends TalonFX {
 	/**
 	 * Sets the kV value for the specified slot and applies the gains.
 	 *
-	 * @param V    the V value to set
+	 * @param V the V value to set
 	 * @param slot the slot index
 	 * @return the status code indicating the result of the operation
 	 */
@@ -1042,7 +1023,7 @@ public class Kraken extends TalonFX {
 	 * Sets the value of G (gain) for the specified slot and applies the updated gains to the
 	 * Kraken.
 	 *
-	 * @param G    the new value of G (gain)
+	 * @param G the new value of G (gain)
 	 * @param slot the slot number to update the gains for
 	 * @return the status code indicating the success or failure of the operation
 	 */

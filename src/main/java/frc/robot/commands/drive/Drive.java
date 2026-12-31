@@ -59,9 +59,6 @@ public class Drive extends Command {
 	}
 
 	@Override
-	public void initialize() {}
-
-	@Override
 	public void execute() {
 		double x = xSupplier.getAsDouble();
 		// The driver's right is negative
@@ -89,10 +86,5 @@ public class Drive extends Command {
 	@Override
 	public void end(boolean interrupted) {
 		swerve.drive(0, 0, 0, false);
-	}
-
-	@Override
-	public boolean isFinished() {
-		return false;
 	}
 }

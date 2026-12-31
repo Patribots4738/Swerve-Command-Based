@@ -7,10 +7,10 @@ package frc.robot.util;
 import com.ctre.phoenix6.CANBus;
 import com.pathplanner.lib.config.PIDConstants;
 import com.pathplanner.lib.controllers.PPHolonomicDriveController;
-import frc.robot.Robot;
 import frc.robot.util.calc.PatrinomicDriveController;
 import frc.robot.util.custom.GainConstants;
 import frc.robot.util.hardware.phoenix.Kraken;
+import org.wpilib.framework.RobotBase;
 import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.controller.ProfiledPIDController;
 import org.wpilib.math.geometry.Rotation2d;
@@ -35,9 +35,11 @@ import java.util.Map;
  * constants are needed, to reduce verbosity.
  */
 public final class Constants {
+	private Constants() {
+		/* This utility class should not be instantiated */
+	}
 
 	public static final class LoggingConstants {
-
 		private static RobotType robotType = RobotType.DEVBOT;
 
 		public static RobotType getRobot() {
@@ -57,17 +59,11 @@ public final class Constants {
 		}
 
 		public enum Mode {
-			/**
-			 * Running on a real robot.
-			 */
+			/** Running on a real robot. */
 			REAL,
-			/**
-			 * Running a physics simulator.
-			 */
+			/** Running a physics simulator. */
 			SIM,
-			/**
-			 * Replaying from a log file.
-			 */
+			/** Replaying from a logValues file. */
 			REPLAY
 		}
 
@@ -79,9 +75,16 @@ public final class Constants {
 	}
 
 	public static final class DriveConstants {
+		private DriveConstants() {
+			/* This utility class should not be instantiated */
+		}
+
 		// Driving Parameters - Note that these are not the maximum capable speeds of
 		// the robot, rather the allowed maximum speeds
-		public static double MAX_SPEED_METERS_PER_SECOND = 4.5;
+
+		// Was set in Robot.java, moved here
+		public static double MAX_SPEED_METERS_PER_SECOND =
+				AutoConstants.MAX_SPEED_METERS_PER_SECOND;
 
 		public static final double MAX_ANGULAR_SPEED_RADS_PER_SECOND =
 				Units.degreesToRadians(1137.21); // radians per second
@@ -108,29 +111,26 @@ public final class Constants {
 		public static final Translation2d REAR_RIGHT_WHEEL_POSITION =
 				new Translation2d(-WHEEL_BASE / 2, -TRACK_WIDTH / 2);
 
-		public static final Translation2d[] WHEEL_POSITION_ARRAY =
-				new Translation2d[]{
-						FRONT_LEFT_WHEEL_POSITION,
-						FRONT_RIGHT_WHEEL_POSITION,
-						REAR_LEFT_WHEEL_POSITION,
-						REAR_RIGHT_WHEEL_POSITION
-				};
+		public static final Translation2d[] WHEEL_POSITION_ARRAY = {
+			FRONT_LEFT_WHEEL_POSITION,
+			FRONT_RIGHT_WHEEL_POSITION,
+			REAR_LEFT_WHEEL_POSITION,
+			REAR_RIGHT_WHEEL_POSITION
+		};
 
-		public static final SwerveModuleVelocity[] X_WHEEL_STATES =
-				new SwerveModuleVelocity[]{
-						new SwerveModuleVelocity(0, Rotation2d.fromDegrees(45)),
-						new SwerveModuleVelocity(0, Rotation2d.fromDegrees(-45)),
-						new SwerveModuleVelocity(0, Rotation2d.fromDegrees(135)),
-						new SwerveModuleVelocity(0, Rotation2d.fromDegrees(-135))
-				};
+		public static final SwerveModuleVelocity[] X_WHEEL_STATES = {
+			new SwerveModuleVelocity(0, Rotation2d.fromDegrees(45)),
+			new SwerveModuleVelocity(0, Rotation2d.fromDegrees(-45)),
+			new SwerveModuleVelocity(0, Rotation2d.fromDegrees(135)),
+			new SwerveModuleVelocity(0, Rotation2d.fromDegrees(-135))
+		};
 
-		public static final SwerveModuleVelocity[] O_WHEEL_STATES =
-				new SwerveModuleVelocity[]{
-						new SwerveModuleVelocity(0, Rotation2d.fromDegrees(135)),
-						new SwerveModuleVelocity(0, Rotation2d.fromDegrees(45)),
-						new SwerveModuleVelocity(0, Rotation2d.fromDegrees(-135)),
-						new SwerveModuleVelocity(0, Rotation2d.fromDegrees(-45))
-				};
+		public static final SwerveModuleVelocity[] O_WHEEL_STATES = {
+			new SwerveModuleVelocity(0, Rotation2d.fromDegrees(135)),
+			new SwerveModuleVelocity(0, Rotation2d.fromDegrees(45)),
+			new SwerveModuleVelocity(0, Rotation2d.fromDegrees(-135)),
+			new SwerveModuleVelocity(0, Rotation2d.fromDegrees(-45))
+		};
 
 		public static final ChassisVelocities ZEROED_SPEEDS = new ChassisVelocities();
 		public static final ChassisVelocities MAX_SPEEDS =
@@ -144,10 +144,14 @@ public final class Constants {
 
 		// Angular offsets of the modules relative to the chassis in radians
 		// add 90 degrees to change the X and Y axis
-		public static final double FRONT_LEFT_CHASSIS_ANGULAR_OFFSET = Math.toRadians(180 + 90);
-		public static final double FRONT_RIGHT_CHASSIS_ANGULAR_OFFSET = Math.toRadians(-90 + 90);
-		public static final double BACK_LEFT_CHASSIS_ANGULAR_OFFSET = Math.toRadians(90 + 90);
-		public static final double BACK_RIGHT_CHASSIS_ANGULAR_OFFSET = Math.toRadians(0 + 90);
+		public static final double FRONT_LEFT_CHASSIS_ANGULAR_OFFSET =
+				Math.toRadians((double) 180 + 90);
+		public static final double FRONT_RIGHT_CHASSIS_ANGULAR_OFFSET =
+				Math.toRadians((double) -90 + 90);
+		public static final double BACK_LEFT_CHASSIS_ANGULAR_OFFSET =
+				Math.toRadians((double) 90 + 90);
+		public static final double BACK_RIGHT_CHASSIS_ANGULAR_OFFSET =
+				Math.toRadians((double) 0 + 90);
 
 		public static final int GYRO_CAN_ID = 29;
 		public static final boolean GYRO_REVERSED = true;
@@ -159,6 +163,9 @@ public final class Constants {
 	}
 
 	public static final class AutoConstants {
+		private AutoConstants() {
+			/* This utility class should not be instantiated */
+		}
 
 		// The below values need to be tuned for each new robot.
 		// They are currently set to the values suggested by Choreo
@@ -218,11 +225,11 @@ public final class Constants {
 						AutoConstants.THETA_GAINS.getD(),
 						new TrapezoidProfile.Constraints(
 								AutoConstants.MAX_ANGULAR_SPEED_RADIANS_PER_SECOND,
-								AutoConstants.MAX_ANGULAR_SPEED_RADIANS_PER_SECOND_SQUARED)) {
-					{
-						setIZone(Units.degreesToRadians(45));
-					}
-				};
+								AutoConstants.MAX_ANGULAR_SPEED_RADIANS_PER_SECOND_SQUARED));
+
+		static {
+			THETA_PID.setIZone(Units.degreesToRadians(45));
+		}
 
 		// Constraint for the motion-profiled robot angle controller
 		public static final TrapezoidProfile.Constraints THETA_CONTROLLER_CONSTRAINTS =
@@ -245,7 +252,10 @@ public final class Constants {
 								AutoConstants.THETA_GAINS.getD(),
 								Units.degreesToRadians(45)));
 
-		public static final String[] AUTO_NAMES = new String[]{};
+		public static final String[] AUTO_NAMES = {};
+
+		public static final double HDC_POSITION_TOLERANCE_METERS = Units.inchesToMeters(2);
+		public static final double HDC_ROTATION_TOLERANCE_RADIANS = Units.degreesToRadians(2);
 	}
 
 	public static final class MK5nSwerveModuleConstants {
@@ -267,7 +277,7 @@ public final class Constants {
 		public static final int FRONT_RIGHT_CANCODER_CAN_ID = 0;
 		public static final int REAR_RIGHT_CANCODER_CAN_ID = 0;
 
-		private enum SwerveGearing {
+		public enum SwerveGearing {
 			R1(7.03),
 			R2(6.03),
 			R3(5.27);
@@ -296,7 +306,7 @@ public final class Constants {
 		// **********************************************************************MK5n
 		// SWERVE**********************
 		public static final double WHEEL_DIAMETER_METERS =
-				Units.inchesToMeters(0 * 2); // TODO: run wheel radius characterization
+				Units.inchesToMeters((double) 0 * 2); // TODO: run wheel radius characterization
 		// **********************************************************************MK5n
 		// SWERVE**********************
 		public static final double WHEEL_CIRCUMFERENCE_METERS = WHEEL_DIAMETER_METERS * Math.PI;
@@ -338,6 +348,9 @@ public final class Constants {
 	}
 
 	public static final class OIConstants {
+		private OIConstants() {
+			/* This utility class should not be instantiated */
+		}
 
 		public static final int DRIVER_CONTROLLER_PORT = 0;
 		public static final int OPERATOR_CONTROLLER_PORT = 1;
@@ -350,96 +363,122 @@ public final class Constants {
 		// https://docs.google.com/spreadsheets/d/1Lytrh6q9jkz4u1gmF1Sk8kTpj8DxW-uwRE_QMnTt8Lk
 		public static final double CONTROLLER_CORNER_SLOPE_1 = 1 / 0.7;
 		public static final double CONTROLLER_CORNER_SLOPE_2 = 0.7;
+
+		public enum DriverMode {
+			SINGLE,
+			DEV,
+			CALIBRATION,
+			TUNING
+		}
+
+		public static final DriverMode DRIVER_MODE = DriverMode.SINGLE;
 	}
 
 	public static final class KrakenMotorConstants {
+		private KrakenMotorConstants() {
+			/* This utility class should not be instantiated */
+		}
 
 		public static final double KRAKENX60_FREE_SPEED_RPM = 6000;
 		public static final double KRAKENX60_FREE_SPEED_RPM_FOC = 5800;
 
 		public static final double KRAKENX44_FREE_SPEED_RPM = 7530;
 
-		public static final double TALONFX_FAST_UPDATE_FREQ_HZ = 75; // TODO: FIND THE SWEET SPOT
-		public static final double TALONFX_MID_UPDATE_FREQ_HZ = 50; // TODO: FIND THE SWEET SPOT
-		public static final double TALONFX_SLOW_UPDATE_FREQ_HZ = 4; // TODO: FIND THE SWEET SPOT
+		public static final double TALONFX_FAST_UPDATE_FREQ_HZ = 75;
+		public static final double TALONFX_MID_UPDATE_FREQ_HZ = 50;
+		public static final double TALONFX_SLOW_UPDATE_FREQ_HZ = 4;
 
-		public static final HashMap<Integer, Kraken> KRAKEN_MOTOR_MAP =
-				new HashMap<Integer, Kraken>();
+		public static final Map<Integer, Kraken> KRAKEN_MOTOR_MAP = new HashMap<>();
 
-		public static final HashMap<String, List<Kraken>> KRAKEN_MOTOR_GROUPS =
-				new HashMap<String, List<Kraken>>();
+		public static final Map<String, List<Kraken>> KRAKEN_MOTOR_GROUPS = new HashMap<>();
 
 		public static Map<String, List<Kraken>> initializeMotorGroupMap() {
-			KRAKEN_MOTOR_GROUPS.put(
-					"Drive",
-					new ArrayList<Kraken>() {
-						{
-							add(
-									KRAKEN_MOTOR_MAP.get(
-											MK5nSwerveModuleConstants.FRONT_LEFT_DRIVING_CAN_ID));
-							add(
-									KRAKEN_MOTOR_MAP.get(
-											MK5nSwerveModuleConstants.FRONT_RIGHT_DRIVING_CAN_ID));
-							add(
-									KRAKEN_MOTOR_MAP.get(
-											MK5nSwerveModuleConstants.REAR_LEFT_DRIVING_CAN_ID));
-							add(
-									KRAKEN_MOTOR_MAP.get(
-											MK5nSwerveModuleConstants.REAR_RIGHT_DRIVING_CAN_ID));
-						}
-					});
-			KRAKEN_MOTOR_GROUPS.put(
-					"Turn",
-					new ArrayList<Kraken>() {
-						{
-							add(
-									KRAKEN_MOTOR_MAP.get(
-											MK5nSwerveModuleConstants.FRONT_LEFT_TURNING_CAN_ID));
-							add(
-									KRAKEN_MOTOR_MAP.get(
-											MK5nSwerveModuleConstants.FRONT_RIGHT_TURNING_CAN_ID));
-							add(
-									KRAKEN_MOTOR_MAP.get(
-											MK5nSwerveModuleConstants.REAR_LEFT_TURNING_CAN_ID));
-							add(
-									KRAKEN_MOTOR_MAP.get(
-											MK5nSwerveModuleConstants.REAR_RIGHT_TURNING_CAN_ID));
-						}
-					});
+			ArrayList<Kraken> driveMotorList = new ArrayList<>();
+			driveMotorList.add(
+					KRAKEN_MOTOR_MAP.get(MK5nSwerveModuleConstants.FRONT_LEFT_DRIVING_CAN_ID));
+			driveMotorList.add(
+					KRAKEN_MOTOR_MAP.get(MK5nSwerveModuleConstants.FRONT_RIGHT_DRIVING_CAN_ID));
+			driveMotorList.add(
+					KRAKEN_MOTOR_MAP.get(MK5nSwerveModuleConstants.REAR_LEFT_DRIVING_CAN_ID));
+			driveMotorList.add(
+					KRAKEN_MOTOR_MAP.get(MK5nSwerveModuleConstants.REAR_RIGHT_DRIVING_CAN_ID));
+			KRAKEN_MOTOR_GROUPS.put("Drive", driveMotorList);
+
+			ArrayList<Kraken> turnMotorList = new ArrayList<>();
+			turnMotorList.add(
+					KRAKEN_MOTOR_MAP.get(MK5nSwerveModuleConstants.FRONT_LEFT_TURNING_CAN_ID));
+			turnMotorList.add(
+					KRAKEN_MOTOR_MAP.get(MK5nSwerveModuleConstants.FRONT_RIGHT_TURNING_CAN_ID));
+			turnMotorList.add(
+					KRAKEN_MOTOR_MAP.get(MK5nSwerveModuleConstants.REAR_LEFT_TURNING_CAN_ID));
+			turnMotorList.add(
+					KRAKEN_MOTOR_MAP.get(MK5nSwerveModuleConstants.REAR_RIGHT_TURNING_CAN_ID));
+			KRAKEN_MOTOR_GROUPS.put("Turn", turnMotorList);
 
 			return KRAKEN_MOTOR_GROUPS;
 		}
 	}
 
 	public static final class CANConstants {
-		/**
-		 * CANBus ID parameters outlined in {@link com.ctre.phoenix6.CANBus}
-		 */
+		private CANConstants() {
+			/* This utility class should not be instantiated */
+		}
+
+		/** CANBus ID parameters outlined in {@link com.ctre.phoenix6.CANBus} */
 		public static final String MAIN_BUS_ID = "can_s0";
 
 		public static final String DRIVEBASE_BUS_ID = "can_s1";
+
 		public static final CANBus MAIN_BUS = new CANBus(MAIN_BUS_ID);
 		public static final CANBus DRIVEBASE_BUS = new CANBus(DRIVEBASE_BUS_ID);
 	}
 
 	public static final class CANCoderConstants {
+		private CANCoderConstants() {
+			/* This utility class should not be instantiated */
+		}
 
-		public static final double ENCODER_UPDATE_FREQ_HZ = 100; // TODO: FIND THE SWEET SPOT
+		public static final double ENCODER_UPDATE_FREQ_HZ = 100;
+	}
+
+	public static final class CANRangeConstants {
+		private CANRangeConstants() {
+			/* This utility class should not be instantiated */
+		}
+
+		public static final double UPDATE_FREQUENCY = 33;
 	}
 
 	public static final class PigeonConstants {
+		private PigeonConstants() {
+			/* This utility class should not be instantiated */
+		}
 
-		public static final double PIGEON_FAST_UPDATE_FREQ_HZ = 250; // TODO: FIND THE SWEET SPOT
+		public static final double PIGEON_FAST_UPDATE_FREQ_HZ = 250;
 	}
 
 	public static final class GeneralHardwareConstants {
+		private GeneralHardwareConstants() {
+			/* This utility class should not be instantiated */
+		}
+
 		public static final boolean SAFE_HARDWARE_MODE = false;
 		public static final double TIMEOUT_SECONDS = 1.0;
 	}
 
 	public static final class FieldConstants {
+		private FieldConstants() {
+			/* This utility class should not be instantiated */
+		}
 
-		public static boolean IS_SIMULATION = Robot.isSimulation();
+		public static boolean IS_SIMULATION = RobotBase.isSimulation();
 		public static boolean IS_REAL = !IS_SIMULATION;
+
+		public static final double FIELD_LENGTH = 16.5890;
+		public static final double FIELD_WIDTH = 8.0756;
+
+		public static final double ALLIANCE_SHOT_TOLERANCE = 0.85;
+		public static final double ALLIANCE_LINE_BLUE = 4.0271;
+		public static final double ALLIANCE_LINE_RED = 12.5488;
 	}
 }
