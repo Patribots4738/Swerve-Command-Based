@@ -15,11 +15,12 @@ import org.wpilib.tunable.Selectable;
 import org.wpilib.tunable.Tunables;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.Set;
 import java.util.function.BiConsumer;
 
 /**
@@ -35,50 +36,40 @@ public class PathPlannerStorage {
 
 	/** Creates a new AutoPathStorage object. */
 	public PathPlannerStorage() {
-		autoChooser = AutoBuilder.buildAutoChooser();
+		String defaultAuto = AutoConstants.AUTO_NAMES.length > 0 ? AutoConstants.AUTO_NAMES[0] : "";
+		autoChooser = AutoBuilder.buildAutoChooser(defaultAuto);
 		Tunables.publish("Auto Routine", autoChooser);
 	}
 
 	public void configureAutoChooser() {
-		// Warning
-		//
 		// AutoBuilder::buildAutoChooser will load all autos in the `deploy` directory. Since the
-		// `deploy`
-		// process does not automatically clear the `deploy` directory, old auto files
-		// that have since been deleted from the project could remain on the RIO,
-		// therefore being added to the auto chooser.
+		// `deploy` process does not automatically clear the `deploy` directory, old auto files
+		// that have since been deleted from the project could remain on the RIO, therefore being
+		// added to the auto chooser.
 		//
-		// To remove old options, the `deploy` directory will need to be cleared manually
-		// via SSH, WinSCP, re-imaging the RIO, etc.
+		// To remove old options, the `deploy` directory will need to be cleared manually via SSH,
+		// WinSCP, re-imaging the RIO, etc.
 
-		// Good news!
-		// This auto caches our paths so we don't need to manually load them
+		// Cache the paths for every available auto for trajectory visualization.
+		Set<String> autoNames = new LinkedHashSet<>(AutoBuilder.getAllAutoNames());
+		autoNames.addAll(Arrays.asList(AutoConstants.AUTO_NAMES));
 
-		for (String autoName : AutoConstants.AUTO_NAMES) {
-			System.out.println("Configuring " + autoName);
-			Command auto = AutoBuilder.buildAuto(autoName);
-
-			if (Objects.equals(AutoConstants.AUTO_NAMES[0], autoName)) {
-				autoChooser.addDefault(autoName, auto);
-			} else {
-				autoChooser.add(autoName, auto);
+		for (String autoName : autoNames) {
+			if (AUTO_PATHS.containsKey(autoName)) {
+				continue;
 			}
 
-			// Load the auto and add it to the auto chooser
-			// Load the auto and add it to the list of paths
-			// for trajectory visualization
-			List<PathPlannerPath> paths;
 			try {
-				paths = PathPlannerAuto.getPathGroupFromAutoFile(autoName);
-				Optional<Pose2d> optionalStartPos = paths.getFirst().getStartingHolonomicPose();
-				if (optionalStartPos.isPresent()) {
-					PathPlannerStorage.AUTO_PATHS.put(autoName, paths);
+				List<PathPlannerPath> paths = PathPlannerAuto.getPathGroupFromAutoFile(autoName);
+				if (!paths.isEmpty()) {
+					AUTO_PATHS.put(autoName, paths);
 				}
 			} catch (Exception e) {
+				System.err.println("Failed to load paths for auto: " + autoName);
 				e.printStackTrace();
 			}
 		}
-		System.out.println("Configured auto chooser");
+
 		bindListener(getUpdatePathViewerCommand());
 	}
 
@@ -87,8 +78,8 @@ public class PathPlannerStorage {
 	}
 
 	public String getSelectedAutoName() {
-		Command selectedAuto = autoChooser.getSelected();
-		return selectedAuto == null ? "None" : selectedAuto.getName();
+		String selectedName = autoChooser.getSelectedName();
+		return selectedName == null ? "None" : selectedName;
 	}
 
 	public void bindListener(BiConsumer<String, Command> consumer) {
@@ -103,11 +94,9 @@ public class PathPlannerStorage {
 		return Commands.either(
 						Commands.runOnce(() -> {
 							List<Pose2d> autoPoses = getAutoPoses(getSelectedAutoName());
-							RobotContainer.field2d
-									.getObject("path")
-									.setPoses(getAutoPoses(getSelectedAutoName()));
-							if (!autoPoses.isEmpty())
-								updateContainerStartingPose(autoPoses.getFirst());
+							RobotContainer.field2d.getObject("path").setPoses(autoPoses);
+							updateContainerStartingPose(
+									autoPoses.isEmpty() ? Pose2d.ZERO : autoPoses.getFirst());
 						}),
 						Commands.runOnce(() ->
 								RobotContainer.field2d

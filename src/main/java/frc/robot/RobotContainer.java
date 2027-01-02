@@ -22,6 +22,7 @@ import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
 import org.wpilib.smartdashboard.Field2d;
+import org.wpilib.tunable.Tunables;
 
 import java.util.function.BooleanSupplier;
 
@@ -83,6 +84,7 @@ public class RobotContainer {
 		//        pdh.setSwitchableChannel(false);
 
 		swerve = new Swerve();
+		Tunables.publish("Field", field2d);
 
 		driver.back()
 				.toggleOnTrue(Commands.runOnce(() -> fieldRelativeToggle = !fieldRelativeToggle));
@@ -99,7 +101,9 @@ public class RobotContainer {
 
 		hdcTuner =
 				new HDCTuner(
-						AutoConstants.HDC.getXController(), AutoConstants.HDC.getThetaController());
+						AutoConstants.HDC.getXController(),
+						AutoConstants.HDC.getYController(),
+						AutoConstants.HDC.getThetaController());
 
 		configureButtonBindings();
 		configureTimedEvents();
@@ -227,7 +231,6 @@ public class RobotContainer {
 	public void onDisabled() {
 		swerve.stopDriving();
 		CommandScheduler.getInstance().schedule(pathPlannerStorage.updatePathViewerCommand());
-		pathPlannerStorage.configureAutoChooser();
 	}
 
 	public void onEnabled() {

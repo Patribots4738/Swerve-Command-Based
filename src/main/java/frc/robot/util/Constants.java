@@ -208,7 +208,9 @@ public final class Constants {
 						AutoConstants.XY_CORRECTION_I,
 						AutoConstants.XY_CORRECTION_D);
 
-		public static final PIDController XY_PID =
+		public static final PIDController X_PID =
+				new PIDController(AutoConstants.XY_GAINS.getP(), 0, AutoConstants.XY_GAINS.getD());
+		public static final PIDController Y_PID =
 				new PIDController(AutoConstants.XY_GAINS.getP(), 0, AutoConstants.XY_GAINS.getD());
 
 		public static final double ROTATION_CORRECTION_P = 3.725;
@@ -241,7 +243,7 @@ public final class Constants {
 						MAX_ANGULAR_SPEED_RADIANS_PER_SECOND_SQUARED);
 
 		public static PatrinomicDriveController HDC =
-				new PatrinomicDriveController(XY_PID, XY_PID, THETA_PID);
+				new PatrinomicDriveController(X_PID, Y_PID, THETA_PID);
 
 		public static PPHolonomicDriveController PPHDC =
 				new PPHolonomicDriveController(

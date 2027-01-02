@@ -213,7 +213,7 @@ public class Robot extends LoggedRobot {
 
 	private static void refreshAlliance(boolean isFirstPrint) {
 		Optional<Alliance> optionalAlliance = MatchState.getAlliance();
-		optionalAlliance.ifPresent(value -> Robot.alliance = value);
+		Robot.alliance = optionalAlliance.orElse(null);
 
 		if (isFirstPrint && optionalAlliance.isEmpty()) {
 			System.err.println("Alliance from DriverStationBackend is invalid!");

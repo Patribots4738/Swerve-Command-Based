@@ -73,7 +73,7 @@ public class PoseCalculations {
 	 * @return flipped 3D translation
 	 */
 	public static Translation3d flipTranslation3dY(Translation3d pos) {
-		return new Translation3d(pos.getX(), FieldConstants.FIELD_WIDTH - pos.getY(), 0);
+		return new Translation3d(pos.getX(), FieldConstants.FIELD_WIDTH - pos.getY(), pos.getZ());
 	}
 
 	/**
@@ -127,7 +127,7 @@ public class PoseCalculations {
 	 * @return flipped pose
 	 */
 	public static Pose2d flipPoseY(Pose2d pos) {
-		return new Pose2d(flipTranslationY(pos.getTranslation()), pos.getRotation());
+		return new Pose2d(flipTranslationY(pos.getTranslation()), pos.getRotation().unaryMinus());
 	}
 
 	/**
@@ -164,8 +164,11 @@ public class PoseCalculations {
 	 */
 	public static Pose3d flipPose3dY(Pose3d pos) {
 		Translation2d trans = ((pos.getTranslation()).toTranslation2d());
-		return new Pose3d(
-				pos.getX(), flipTranslationY(trans).getY(), pos.getZ(), pos.getRotation());
+		Rotation2d rotaZ = pos.getRotation().toRotation2d().unaryMinus();
+		Rotation3d rota =
+				new Rotation3d(
+						pos.getRotation().getX(), pos.getRotation().getY(), rotaZ.getRadians());
+		return new Pose3d(pos.getX(), flipTranslationY(trans).getY(), pos.getZ(), rota);
 	}
 
 	/**
@@ -175,11 +178,11 @@ public class PoseCalculations {
 	 * @return mirrored 3D pose
 	 */
 	public static Pose3d mirrorPose3d(Pose3d pos) {
-		return new Pose3d(
-				flipPose3dX(pos).getX(),
-				flipPose3dY(pos).getY(),
-				pos.getZ(),
-				flipPose3dX(pos).getRotation());
+		Rotation2d rotaZ = mirrorFieldRotation(pos.getRotation().toRotation2d());
+		Rotation3d rota =
+				new Rotation3d(
+						pos.getRotation().getX(), pos.getRotation().getY(), rotaZ.getRadians());
+		return new Pose3d(mirrorTranslation3d(pos.getTranslation()), rota);
 	}
 
 	/*

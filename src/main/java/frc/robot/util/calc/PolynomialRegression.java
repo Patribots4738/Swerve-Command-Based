@@ -193,7 +193,7 @@ public class PolynomialRegression implements Comparable<PolynomialRegression> {
 			if (that.degree() >= j) term2 = that.beta(j);
 			if (Double.compare(Math.abs(term1), epsilon) < 0) term1 = 0.0;
 			if (Double.compare(Math.abs(term2), epsilon) < 0) term2 = 0.0;
-			int compare = Double.compare(Math.abs(term1), Math.abs(term2));
+			int compare = Double.compare(term1, term2);
 			if (compare < 0) return -1;
 			else if (compare > 0) return +1;
 		}

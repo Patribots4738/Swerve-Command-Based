@@ -10,7 +10,6 @@ public class PatrinomicDriveController {
 	private final PIDController xController;
 	private final PIDController yController;
 	private final ProfiledPIDController thetaController;
-	private boolean firstRun = true;
 
 	public PatrinomicDriveController(
 			PIDController xController,
@@ -22,16 +21,17 @@ public class PatrinomicDriveController {
 		this.thetaController.enableContinuousInput(0, 2 * Math.PI);
 	}
 
+	public void reset(Rotation2d currentRotation) {
+		xController.reset();
+		yController.reset();
+		thetaController.reset(currentRotation.getRadians());
+	}
+
 	public ChassisVelocities calculateNextPosition(
 			Pose2d currentPose,
 			Pose2d trajectoryPose,
 			double desiredVelocity,
 			Rotation2d desiredRotation) {
-		if (firstRun) {
-			thetaController.reset(currentPose.getRotation().getRadians());
-			firstRun = false;
-		}
-
 		double xFeedForward = desiredVelocity * trajectoryPose.getRotation().getCos();
 		double yFeedForward = desiredVelocity * trajectoryPose.getRotation().getSin();
 		double thetaFeedForward =

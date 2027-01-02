@@ -542,7 +542,7 @@ public class Swerve extends SubsystemBase {
 	}
 
 	public void resetHDC() {
-		AutoConstants.HDC.getThetaController().reset(getPose().getRotation().getRadians());
+		AutoConstants.HDC.reset(getPose().getRotation());
 	}
 
 	public Command resetHDCCommand() {

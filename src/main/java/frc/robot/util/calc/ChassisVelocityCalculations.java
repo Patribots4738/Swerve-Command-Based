@@ -21,12 +21,8 @@ public class ChassisVelocityCalculations {
 		return new ChassisVelocities(rotated.getX(), rotated.getY(), omegaRadiansPerSecond);
 	}
 
-	public static ChassisVelocities fromRobotRelativeSpeeds(
-			ChassisVelocities robotRelativeSpeeds, Rotation2d robotAngle) {
-		return fromFieldRelativeSpeeds(
-				robotRelativeSpeeds.vx,
-				robotRelativeSpeeds.vy,
-				robotRelativeSpeeds.omega,
-				robotAngle);
+	public static ChassisVelocities fromRobotRelativeSpeeds(ChassisVelocities robotRelativeSpeeds) {
+		return new ChassisVelocities(
+				robotRelativeSpeeds.vx, robotRelativeSpeeds.vy, robotRelativeSpeeds.omega);
 	}
 }

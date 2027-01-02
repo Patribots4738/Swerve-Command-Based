@@ -56,6 +56,12 @@ public class DriveHDC extends Command {
 	}
 
 	@Override
+	public void initialize() {
+		desiredPose = swerve.getPose();
+		AutoConstants.HDC.reset(desiredPose.getRotation());
+	}
+
+	@Override
 	public void execute() {
 		double x = xSupplier.getAsDouble();
 		// The driver's right is negative

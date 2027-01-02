@@ -44,13 +44,14 @@ public class Module {
 	 */
 	public void setDesiredState(SwerveModuleVelocity desiredState, double feedforward) {
 		// Apply chassis angular offset to the desired state.
-		this.desiredState.velocity *=
-				desiredState
-						.angle
-						.minus(new Rotation2d(inputs.turnEncoderAbsPositionRads))
-						.getCos();
-		this.desiredState.angle =
+		Rotation2d targetAngle =
 				desiredState.angle.plus(Rotation2d.fromRadians(chassisAngularOffset));
+		this.desiredState.velocity =
+				desiredState.velocity
+						* targetAngle
+								.minus(new Rotation2d(inputs.turnEncoderAbsPositionRads))
+								.getCos();
+		this.desiredState.angle = targetAngle;
 
 		// Optimize the reference state to avoid spinning further than 90 degrees.
 		this.desiredState =

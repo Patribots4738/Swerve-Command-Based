@@ -17,28 +17,34 @@ public class HDCTuner extends SubsystemBase {
 	@AutoLogOutput(key = "Managers//HDCTuner/PIDIndex")
 	public int pidIndex = 0;
 
-	public PIDController xyController;
-
+	public PIDController xController;
+	public PIDController yController;
 	public ProfiledPIDController thetaController;
 
-	public HDCTuner(PIDController xyController, ProfiledPIDController thetaController) {
-		this.xyController = xyController;
+	public HDCTuner(
+			PIDController xController,
+			PIDController yController,
+			ProfiledPIDController thetaController) {
+		this.xController = xController;
+		this.yController = yController;
 		this.thetaController = thetaController;
 	}
 
 	public static void updateValues(
-			PIDController xyController, ProfiledPIDController thetaController) {
+			PIDController xController,
+			PIDController yController,
+			ProfiledPIDController thetaController) {
 		AutoConstants.HDC =
-				new PatrinomicDriveController(xyController, xyController, thetaController);
+				new PatrinomicDriveController(xController, yController, thetaController);
 	}
 
 	public void logValues() {
-		updateValues(xyController, thetaController);
+		updateValues(xController, yController, thetaController);
 		System.out.printf(
 				"XY P: %.4f | I: %.4f | D: %.4f | Theta P: %.4f | I: %.4f | D: %.4f%n",
-				xyController.getP(),
-				xyController.getI(),
-				xyController.getD(),
+				xController.getP(),
+				xController.getI(),
+				xController.getD(),
 				thetaController.getP(),
 				thetaController.getI(),
 				thetaController.getD());
@@ -90,13 +96,16 @@ public class HDCTuner extends SubsystemBase {
 		if (pidControllerIndex == 0) {
 			switch (this.pidIndex) {
 				case 0:
-					xyController.setP(xyController.getP() + value);
+					xController.setP(xController.getP() + value);
+					yController.setP(yController.getP() + value);
 					break;
 				case 1:
-					xyController.setD(xyController.getD() + value * 0.1);
+					xController.setD(xController.getD() + value * 0.1);
+					yController.setD(yController.getD() + value * 0.1);
 					break;
 				case 2:
-					xyController.setI(xyController.getI() + value);
+					xController.setI(xController.getI() + value);
+					yController.setI(yController.getI() + value);
 					break;
 				default:
 					break;
@@ -123,13 +132,16 @@ public class HDCTuner extends SubsystemBase {
 		if (pidControllerIndex == 0) {
 			switch (this.pidIndex) {
 				case 0:
-					xyController.setP(xyController.getP() * value);
+					xController.setP(xController.getP() * value);
+					yController.setP(yController.getP() * value);
 					break;
 				case 1:
-					xyController.setD(xyController.getD() * value);
+					xController.setD(xController.getD() * value);
+					yController.setD(yController.getD() * value);
 					break;
 				case 2:
-					xyController.setI(xyController.getI() * value);
+					xController.setI(xController.getI() * value);
+					yController.setI(yController.getI() * value);
 					break;
 			}
 		} else {

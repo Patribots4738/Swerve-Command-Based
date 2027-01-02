@@ -849,7 +849,8 @@ public class Kraken extends TalonFX {
 		motorSimModel.setInputVoltage(motorVoltage);
 		motorSimModel.update(0.020);
 
-		sim.setRawRotorPosition(motorSimModel.getAngularPosition());
+		sim.setRawRotorPosition(
+				UnitConversions.radiansToRotations(motorSimModel.getAngularPosition()));
 		sim.setRotorVelocity(
 				UnitConversions.radiansToRotations(motorSimModel.getAngularVelocity()));
 	}
