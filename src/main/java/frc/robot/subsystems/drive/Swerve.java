@@ -19,13 +19,12 @@ import frc.robot.util.Constants.DriveConstants;
 import frc.robot.util.Constants.FieldConstants;
 import frc.robot.util.Constants.MK5nSwerveModuleConstants;
 import frc.robot.util.calc.ChassisVelocityCalculations;
-import frc.robot.util.custom.LoggedTunableNumber;
 import org.littletonrobotics.junction.AutoLogOutput;
 import org.littletonrobotics.junction.Logger;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.SubsystemBase;
-import org.wpilib.driverstation.internal.DriverStationBackend;
+import org.wpilib.driverstation.RobotState;
 import org.wpilib.math.estimator.SwerveDrivePoseEstimator;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
@@ -40,8 +39,10 @@ import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
 import org.wpilib.math.linalg.VecBuilder;
 import org.wpilib.math.util.MathUtil;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 import org.wpilib.system.Timer;
+import org.wpilib.tunable.TunableDouble;
+import org.wpilib.tunable.Tunables;
 
 import java.util.Arrays;
 import java.util.function.BooleanSupplier;
@@ -65,13 +66,12 @@ public class Swerve extends SubsystemBase {
 
 	private final SwerveDrivePoseEstimator poseEstimator;
 
-	private final LoggedTunableNumber driveMultiplier =
-			new LoggedTunableNumber("Drive/DriveMultiplier", 1.0);
-	private final LoggedTunableNumber driveMaxLinearVelocity =
-			new LoggedTunableNumber(
+	private final TunableDouble driveMultiplier = Tunables.addDouble("Drive/DriveMultiplier", 1.0);
+	private final TunableDouble driveMaxLinearVelocity =
+			Tunables.addDouble(
 					"Drive/DriveLinearVelocity", DriveConstants.MAX_SPEED_METERS_PER_SECOND);
-	private final LoggedTunableNumber driveMaxAngularVelocity =
-			new LoggedTunableNumber(
+	private final TunableDouble driveMaxAngularVelocity =
+			Tunables.addDouble(
 					"Drive/DriveAngularVelocity", DriveConstants.MAX_ANGULAR_SPEED_RADS_PER_SECOND);
 
 	/** Creates a new DriveSubsystem. */
@@ -159,7 +159,7 @@ public class Swerve extends SubsystemBase {
 						// Vision measurement
 						// standard deviations
 						// X, Y, theta
-						VecBuilder.fill(0.192, 0.192, Units.degreesToRadians(15)));
+						VecBuilder.fill(0.192, 0.192, UnitConversions.degreesToRadians(15)));
 	}
 
 	@Override
@@ -238,12 +238,12 @@ public class Swerve extends SubsystemBase {
 		Rotation3d rotation3d =
 				FieldConstants.IS_SIMULATION
 						? new Rotation3d(
-								Units.degreesToRadians(0),
-								Units.degreesToRadians(0),
+								UnitConversions.degreesToRadians(0),
+								UnitConversions.degreesToRadians(0),
 								currentPose.getRotation().getRadians())
 						: new Rotation3d(
-								Units.degreesToRadians(-roll),
-								Units.degreesToRadians(-pitch + Math.PI),
+								UnitConversions.degreesToRadians(-roll),
+								UnitConversions.degreesToRadians(-pitch + Math.PI),
 								currentPose.getRotation().getRadians() + Math.PI);
 
 		updateRobotPose3d(
@@ -330,10 +330,13 @@ public class Swerve extends SubsystemBase {
 	}
 
 	public void runDriveCharacterization(double input) {
-		frontLeft.runDriveCharacterization(input, Units.degreesToRadians((double) 135 + 270));
-		frontRight.runDriveCharacterization(input, Units.degreesToRadians(45));
-		rearLeft.runDriveCharacterization(input, Units.degreesToRadians((double) -135 + 180));
-		rearRight.runDriveCharacterization(input, Units.degreesToRadians((double) -45 + 90));
+		frontLeft.runDriveCharacterization(
+				input, UnitConversions.degreesToRadians((double) 135 + 270));
+		frontRight.runDriveCharacterization(input, UnitConversions.degreesToRadians(45));
+		rearLeft.runDriveCharacterization(
+				input, UnitConversions.degreesToRadians((double) -135 + 180));
+		rearRight.runDriveCharacterization(
+				input, UnitConversions.degreesToRadians((double) -45 + 90));
 	}
 
 	public Command driveCharacterization() {
@@ -457,7 +460,7 @@ public class Swerve extends SubsystemBase {
 	}
 
 	private void resetOdometryAuto(Pose2d pose) {
-		if (getPose().getTranslation().getNorm() > 1 && DriverStationBackend.isFMSAttached()) {
+		if (getPose().getTranslation().getNorm() > 1 && RobotState.isFMSAttached()) {
 			return;
 		}
 		resetOdometry(pose);

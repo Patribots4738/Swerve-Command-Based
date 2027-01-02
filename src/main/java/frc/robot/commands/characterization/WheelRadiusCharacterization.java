@@ -9,7 +9,7 @@ import frc.robot.util.Constants.DriveConstants;
 import org.wpilib.command2.Command;
 import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.util.MathUtil;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 
 import java.util.function.DoubleSupplier;
 
@@ -81,7 +81,7 @@ public class WheelRadiusCharacterization extends Command {
 		} else {
 			System.out.println(
 					"\nEffective Wheel Radius: "
-							+ Units.metersToInches(currentEffectiveWheelRadius)
+							+ UnitConversions.metersToInches(currentEffectiveWheelRadius)
 							+ " inches\n");
 		}
 	}

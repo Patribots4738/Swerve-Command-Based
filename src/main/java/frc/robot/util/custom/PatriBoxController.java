@@ -43,6 +43,7 @@ public class PatriBoxController extends CommandGamepad {
 		return getRightAxis().getY();
 	}
 
+	// TODO: revise sim functionality
 	public Translation2d getLeftAxis() {
 		// The Y inverted because for some reason when you
 		// go forward on the controller, it returns a negative value.
@@ -52,6 +53,7 @@ public class PatriBoxController extends CommandGamepad {
 				MathUtil.applyDeadband(-super.getLeftY(), deadband));
 	}
 
+	// TODO: revise sim functionality
 	public Translation2d getRightAxis() {
 		// The Y inverted because for some reason when you
 		// go forward on the controller, it returns a negative value.

@@ -33,7 +33,7 @@ import frc.robot.util.Constants.KrakenMotorConstants;
 import frc.robot.util.custom.GainConstants;
 import org.wpilib.math.system.DCMotor;
 import org.wpilib.math.system.Models;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 import org.wpilib.simulation.DCMotorSim;
 import org.wpilib.system.RobotController;
 import org.wpilib.units.measure.Angle;
@@ -826,8 +826,7 @@ public class Kraken extends TalonFX {
 		if (FieldConstants.IS_SIMULATION) {
 			motorSimModel =
 					new DCMotorSim(
-							Models.singleJointedArmFromPhysicalConstants(
-									createSimMotor(), 0.001, 1),
+							Models.angularPositionFromPhysicalConstants(createSimMotor(), 0.001, 1),
 							createSimMotor());
 		}
 	}
@@ -851,7 +850,8 @@ public class Kraken extends TalonFX {
 		motorSimModel.update(0.020);
 
 		sim.setRawRotorPosition(motorSimModel.getAngularPosition());
-		sim.setRotorVelocity(Units.radiansToRotations(motorSimModel.getAngularVelocity()));
+		sim.setRotorVelocity(
+				UnitConversions.radiansToRotations(motorSimModel.getAngularVelocity()));
 	}
 
 	/**

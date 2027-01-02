@@ -7,11 +7,12 @@ import frc.robot.Robot;
 import frc.robot.Robot.GameMode;
 import frc.robot.RobotContainer;
 import frc.robot.util.Constants.AutoConstants;
-import org.littletonrobotics.junction.networktables.LoggedNetworkChooser;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.CommandScheduler;
 import org.wpilib.command2.Commands;
 import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.tunable.Selectable;
+import org.wpilib.tunable.Tunables;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -19,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 
 /**
  * This file represents all of the auto paths that we will have They will be primarily compiled
@@ -28,13 +29,14 @@ import java.util.function.Consumer;
  */
 public class PathPlannerStorage {
 
-	private final LoggedNetworkChooser<Command> autoChooser;
+	private final Selectable<Command> autoChooser;
 
 	private static final Map<String, List<PathPlannerPath>> AUTO_PATHS = new HashMap<>();
 
 	/** Creates a new AutoPathStorage object. */
 	public PathPlannerStorage() {
-		autoChooser = new LoggedNetworkChooser<>("Auto Routine");
+		autoChooser = AutoBuilder.buildAutoChooser();
+		Tunables.publish("Auto Routine", autoChooser);
 	}
 
 	public void configureAutoChooser() {
@@ -81,7 +83,7 @@ public class PathPlannerStorage {
 	}
 
 	public Command getSelectedAuto() {
-		return autoChooser.get();
+		return autoChooser.getSelected();
 	}
 
 	public String getSelectedAutoName() {
@@ -89,11 +91,11 @@ public class PathPlannerStorage {
 		return selectedAuto == null ? "None" : selectedAuto.getName();
 	}
 
-	public void bindListener(Consumer<Command> consumer) {
+	public void bindListener(BiConsumer<String, Command> consumer) {
 		autoChooser.onChange(consumer);
 	}
 
-	public LoggedNetworkChooser<Command> getAutoChooser() {
+	public Selectable<Command> getAutoChooser() {
 		return this.autoChooser;
 	}
 
@@ -119,8 +121,8 @@ public class PathPlannerStorage {
 		RobotContainer.autoStartingPose = startingPose;
 	}
 
-	private Consumer<Command> getUpdatePathViewerCommand() {
-		return _ -> CommandScheduler.getInstance().schedule(updatePathViewerCommand());
+	private BiConsumer<String, Command> getUpdatePathViewerCommand() {
+		return (_, _) -> CommandScheduler.getInstance().schedule(updatePathViewerCommand());
 	}
 
 	public List<Pose2d> getAutoPoses(String name) {

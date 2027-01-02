@@ -19,7 +19,7 @@ import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.kinematics.SwerveDriveKinematics;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
 import org.wpilib.math.trajectory.TrapezoidProfile;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -87,19 +87,19 @@ public final class Constants {
 				AutoConstants.MAX_SPEED_METERS_PER_SECOND;
 
 		public static final double MAX_ANGULAR_SPEED_RADS_PER_SECOND =
-				Units.degreesToRadians(1137.21); // radians per second
+				UnitConversions.degreesToRadians(1137.21); // radians per second
 
 		public static final double ODOMETRY_FREQUENCY = 250.0;
 
 		// Chassis configuration
 		// Distance between centers of right and left wheels on robot
-		public static final double TRACK_WIDTH = Units.inchesToMeters(23.0);
+		public static final double TRACK_WIDTH = UnitConversions.inchesToMeters(23.0);
 		// Distance between front and back wheels on robot
 		// Easiest measured from the center of the bore of the vortex
-		public static final double WHEEL_BASE = Units.inchesToMeters(23.0);
+		public static final double WHEEL_BASE = UnitConversions.inchesToMeters(23.0);
 
-		public static final double ROBOT_LENGTH_METERS = Units.inchesToMeters(28.5);
-		public static final double BUMPER_LENGTH_METERS = Units.inchesToMeters(2.75);
+		public static final double ROBOT_LENGTH_METERS = UnitConversions.inchesToMeters(28.5);
+		public static final double BUMPER_LENGTH_METERS = UnitConversions.inchesToMeters(2.75);
 
 		// Front positive, left positive
 		public static final Translation2d FRONT_LEFT_WHEEL_POSITION =
@@ -173,15 +173,18 @@ public final class Constants {
 		public static final double MAX_ACCELERATION_METERS_PER_SECOND_SQUARED = 5;
 		// Below is gotten from choreo
 		public static final double MAX_ANGULAR_SPEED_RADIANS_PER_SECOND =
-				Units.degreesToRadians(1137.21);
+				UnitConversions.degreesToRadians(1137.21);
 		public static final double MAX_ANGULAR_SPEED_RADIANS_PER_SECOND_SQUARED =
-				Units.degreesToRadians(792.90);
+				UnitConversions.degreesToRadians(792.90);
 
-		public static final double AUTO_POSITION_TOLERANCE_METERS = Units.inchesToMeters(1);
-		public static final double AUTO_ROTATION_TOLERANCE_RADIANS = Units.degreesToRadians(2);
-		public static final double PASS_ROTATION_TOLERANCE_RADIANS = Units.degreesToRadians(10);
+		public static final double AUTO_POSITION_TOLERANCE_METERS =
+				UnitConversions.inchesToMeters(1);
+		public static final double AUTO_ROTATION_TOLERANCE_RADIANS =
+				UnitConversions.degreesToRadians(2);
+		public static final double PASS_ROTATION_TOLERANCE_RADIANS =
+				UnitConversions.degreesToRadians(10);
 
-		public static final double AUTO_ALIGNMENT_DEADBAND = Units.inchesToMeters(3);
+		public static final double AUTO_ALIGNMENT_DEADBAND = UnitConversions.inchesToMeters(3);
 
 		/*
 		 * XY:
@@ -228,7 +231,7 @@ public final class Constants {
 								AutoConstants.MAX_ANGULAR_SPEED_RADIANS_PER_SECOND_SQUARED));
 
 		static {
-			THETA_PID.setIZone(Units.degreesToRadians(45));
+			THETA_PID.setIZone(UnitConversions.degreesToRadians(45));
 		}
 
 		// Constraint for the motion-profiled robot angle controller
@@ -250,12 +253,14 @@ public final class Constants {
 								AutoConstants.THETA_GAINS.getP(),
 								AutoConstants.THETA_GAINS.getI(),
 								AutoConstants.THETA_GAINS.getD(),
-								Units.degreesToRadians(45)));
+								UnitConversions.degreesToRadians(45)));
 
 		public static final String[] AUTO_NAMES = {};
 
-		public static final double HDC_POSITION_TOLERANCE_METERS = Units.inchesToMeters(2);
-		public static final double HDC_ROTATION_TOLERANCE_RADIANS = Units.degreesToRadians(2);
+		public static final double HDC_POSITION_TOLERANCE_METERS =
+				UnitConversions.inchesToMeters(2);
+		public static final double HDC_ROTATION_TOLERANCE_RADIANS =
+				UnitConversions.degreesToRadians(2);
 	}
 
 	public static final class MK5nSwerveModuleConstants {
@@ -306,7 +311,8 @@ public final class Constants {
 		// **********************************************************************MK5n
 		// SWERVE**********************
 		public static final double WHEEL_DIAMETER_METERS =
-				Units.inchesToMeters((double) 0 * 2); // TODO: run wheel radius characterization
+				UnitConversions.inchesToMeters(
+						(double) 0 * 2); // TODO: run wheel radius characterization
 		// **********************************************************************MK5n
 		// SWERVE**********************
 		public static final double WHEEL_CIRCUMFERENCE_METERS = WHEEL_DIAMETER_METERS * Math.PI;

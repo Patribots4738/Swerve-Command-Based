@@ -12,6 +12,7 @@ import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.CommandScheduler;
 import org.wpilib.driverstation.Alliance;
+import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.internal.DriverStationBackend;
 import org.wpilib.system.Timer;
 
@@ -98,7 +99,7 @@ public class Robot extends LoggedRobot {
 	}
 
 	@Override
-	public void disabledInit() {
+	public void disabledStart() {
 		setGameMode(GameMode.DISABLED);
 		robotContainer.onDisabled();
 		isFirstPrint = true;
@@ -114,12 +115,12 @@ public class Robot extends LoggedRobot {
 	}
 
 	@Override
-	public void disabledExit() {
+	public void disabledEnd() {
 		setGameModeStartTimestamp();
 	}
 
 	@Override
-	public void autonomousInit() {
+	public void autonomousStart() {
 		setGameMode(GameMode.AUTONOMOUS);
 		robotContainer.onEnabled();
 		// We only need to update alliance because
@@ -143,7 +144,7 @@ public class Robot extends LoggedRobot {
 	}
 
 	@Override
-	public void autonomousExit() {
+	public void autonomousEnd() {
 		// Stop our autonomous command if it is still running.
 		System.out.printf(
 				"*** Auto finished in %.2f secs ***%n",
@@ -154,7 +155,7 @@ public class Robot extends LoggedRobot {
 	}
 
 	@Override
-	public void teleopInit() {
+	public void teleopStart() {
 		setGameMode(GameMode.TELEOP);
 		robotContainer.onEnabled();
 	}
@@ -165,7 +166,7 @@ public class Robot extends LoggedRobot {
 	}
 
 	@Override
-	public void utilityInit() {
+	public void utilityStart() {
 		// Cancels all running commands at the start of test mode.
 		setGameMode(GameMode.TEST);
 		CommandScheduler.getInstance().cancelAll();
@@ -178,7 +179,7 @@ public class Robot extends LoggedRobot {
 	}
 
 	@Override
-	public void utilityExit() {
+	public void utilityEnd() {
 		// Switch back to the normal button loop!
 		CommandScheduler.getInstance()
 				.setActiveButtonLoop(CommandScheduler.getInstance().getDefaultButtonLoop());
@@ -211,7 +212,7 @@ public class Robot extends LoggedRobot {
 	}
 
 	private static void refreshAlliance(boolean isFirstPrint) {
-		Optional<Alliance> optionalAlliance = DriverStationBackend.getAlliance();
+		Optional<Alliance> optionalAlliance = MatchState.getAlliance();
 		optionalAlliance.ifPresent(value -> Robot.alliance = value);
 
 		if (isFirstPrint && optionalAlliance.isEmpty()) {

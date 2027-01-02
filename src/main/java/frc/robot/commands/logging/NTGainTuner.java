@@ -2,7 +2,7 @@ package frc.robot.commands.logging;
 
 import com.ctre.phoenix6.StatusCode;
 import frc.robot.util.Constants.KrakenMotorConstants;
-import frc.robot.util.custom.LoggedTunableNumber;
+import frc.robot.util.custom.ExtendedTunableDouble;
 import frc.robot.util.hardware.phoenix.Kraken;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
@@ -41,12 +41,13 @@ public class NTGainTuner extends Command {
 		for (Map.Entry<String, List<Kraken>> motorGroup :
 				KrakenMotorConstants.initializeMotorGroupMap().entrySet()) {
 			Kraken leadMotor = motorGroup.getValue().getFirst();
-			EnumMap<Gain, LoggedTunableNumber> entries = new EnumMap<>(Gain.class);
+			EnumMap<Gain, ExtendedTunableDouble> entries = new EnumMap<>(Gain.class);
 
 			for (Gain gain : Gain.values()) {
-				LoggedTunableNumber entry =
-						new LoggedTunableNumber(
-								"Calibration/" + motorGroup.getKey() + "/" + gain.networkTableKey);
+				ExtendedTunableDouble entry =
+						new ExtendedTunableDouble(
+								"Calibration/" + motorGroup.getKey() + "/" + gain.networkTableKey,
+								0.0);
 				double currentMotorValue = gain.getter.apply(leadMotor);
 				entry.set(currentMotorValue);
 
@@ -54,7 +55,7 @@ public class NTGainTuner extends Command {
 			}
 
 			for (Gain gain : Gain.values()) {
-				LoggedTunableNumber entry = entries.get(gain);
+				ExtendedTunableDouble entry = entries.get(gain);
 				bindUpdateToTrigger(motorGroup.getKey(), motorGroup.getValue(), entry, gain);
 			}
 		}
@@ -66,7 +67,7 @@ public class NTGainTuner extends Command {
 	}
 
 	private void bindUpdateToTrigger(
-			String groupName, List<Kraken> motorGroup, LoggedTunableNumber tunable, Gain gain) {
+			String groupName, List<Kraken> motorGroup, ExtendedTunableDouble tunable, Gain gain) {
 		tunable.onChanged(
 				Commands.runOnce(
 						() -> applyGainToGroup(groupName, motorGroup, gain, tunable.get())));

@@ -3,7 +3,7 @@ import groovy.json.JsonSlurper
 plugins {
     id "java"
     id "application"
-    id "org.wpilib.GradleRIO" version "2027.0.0-alpha-8"
+    id "org.wpilib.GradleRIO" version "2027.1-1.0-beta"
     id "com.peterabeles.gversion" version "1.10.3"
     id "com.diffplug.spotless" version "8.12.0"
 }
@@ -15,11 +15,11 @@ java {
 
 def ROBOT_MAIN_CLASS = "frc.robot.Main"
 
-// Define my targets (SystemCore) and artifacts (deployable files)
+// Define my targets (Systemcore) and artifacts (deployable files)
 // This is added by GradleRIO's backing project DeployUtils.
 deploy {
     targets {
-        systemcore(getTargetTypeClass('SystemCore')) {
+        systemcore(getTargetTypeClass('Systemcore')) {
             // Team number is loaded either from the .wpilib/wpilib_preferences.json
             // or from command line. If not found an exception will be thrown.
             // You can use getTeamOrDefault(team) instead of getTeamNumber if you
@@ -35,6 +35,8 @@ deploy {
                 // getTargetTypeClass is a shortcut to get the class type using a string
 
                 wpilibJava(getArtifactTypeClass('WPILibJavaArtifact')) {
+                    // Set to true to use debug including JNI, which will drastically impact performance.
+                    debugJni = false
                 }
 
                 // Static files artifact
@@ -59,6 +61,10 @@ tasks.register('replayWatch', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
 }
 
+run {
+    standardInput = System.in
+}
+
 // Defining my dependencies. In this case, WPILib (+ friends), and vendor libraries.
 dependencies {
     annotationProcessor wpi.java.deps.wpilibAnnotations()
@@ -80,10 +86,10 @@ dependencies {
     simulationRelease wpi.sim.enableRelease()
 
     implementation 'gov.nist.math:jama:1.0.3'
-    implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.12'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.23.1'
 
     def akitJson = new JsonSlurper().parseText(new File(projectDir.getAbsolutePath() + "/vendordeps/AdvantageKit.json").text)
-    annotationProcessor "org.littletonrobotics.akit:akit-autolog:$akitJson.version"
+    annotationProcessor "org.littletonrobotics.akit:akit-processor:$akitJson.version"
 }
 
 // Modes: gui, ds, both, headless
@@ -165,4 +171,9 @@ spotless {
         importOrder('', 'javax|java', '\\#').wildcardsLast()
         leadingSpacesToTabs(4)
     }
+}
+
+if (System.getProperty('idea.sync.active')) {
+    tasks.named('compileJava') { classpath = sourceSets.main.compileClasspath }
+    tasks.named('compileTestJava') { classpath = sourceSets.test.compileClasspath }
 }

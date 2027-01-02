@@ -6,6 +6,8 @@ package frc.robot;
 
 import org.wpilib.framework.RobotBase;
 
+// TODO: see readme.md
+
 /**
  * Do NOT add any static variables to this class, or any initialization at all. Unless you know what
  * you are doing, do not modify this file except to change the parameter class to the startRobot
